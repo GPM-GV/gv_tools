@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Notebooks &#8212; GV Tools 0.65.0 documentation</title>
+    <title>Notebooks &#8212; GV Tools 0.71.0 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="_static/documentation_options.js?v=dc8ea8b4"></script>
+    <script src="_static/documentation_options.js?v=e515a5bc"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notebooks';</script>
@@ -47,7 +47,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Examples" href="examples.html" />
-    <link rel="prev" title="Utilities" href="api/util.html" />
+    <link rel="prev" title="Model soundings and Skew-T plots" href="sounding.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.65.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.71.0 documentation</p>
   
 </a></div>
     
@@ -133,15 +133,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -154,15 +147,22 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="mrr.html">
-    MRR2 and MRRPro ingest
+  <a class="nav-link nav-internal" href="userguide.html">
+    User guide
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="parsivel.html">
+    Parsivel processing
   </a>
 </li>
 
@@ -174,6 +174,27 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="mrr.html">
+    MRR2 and MRRPro ingest
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="sounding.html">
+    Model soundings and Skew-T plots
+  </a>
+</li>
+
+
 <li class=" current active">
   <a class="nav-link dropdown-item nav-internal" href="#">
     Notebooks
@@ -189,8 +210,8 @@
 
 
 <li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link dropdown-item nav-internal" href="api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -292,15 +313,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -313,6 +327,27 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="userguide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="parsivel.html">
+    Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
   </a>
@@ -320,8 +355,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sounding.html">
+    Model soundings and Skew-T plots
   </a>
 </li>
 
@@ -341,8 +383,8 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link nav-internal" href="api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -469,29 +511,61 @@
                   
   <section id="notebooks">
 <h1>Notebooks<a class="headerlink" href="#notebooks" title="Link to this heading">#</a></h1>
-<p>Release notebooks are kept in the project-level <code class="docutils literal notranslate"><span class="pre">notebooks</span></code> folder. Start
-with <code class="docutils literal notranslate"><span class="pre">check_gv_tools.ipynb</span></code> to configure, load, and plot every supported
-instrument family using explicit input and figure paths.</p>
-<p>The validation notebook defines <code class="docutils literal notranslate"><span class="pre">WORKSPACE</span></code>, <code class="docutils literal notranslate"><span class="pre">PACKAGE_DIRECTORY</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">OUTPUT_DIRECTORY</span></code> on separate configuration lines. <code class="docutils literal notranslate"><span class="pre">OUTPUT_DIRECTORY</span></code> is
-set to <code class="docutils literal notranslate"><span class="pre">WORKSPACE</span> <span class="pre">/</span> <span class="pre">&quot;Output&quot;</span></code> so figures are never written inside the package
-directory or one of its subdirectories.</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">check_gv_tools.ipynb</span></code> (complete instrument ingest and plotting check)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Ingest_WSR88D.ipynb</span></code> (configurable Level-II discovery and ingest; no
-generated output is written inside the package tree)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">MRRPro_Postprocessed_Ingest_and_Display.ipynb</span></code> (hourly collection ingest
-and extensively configurable time-height displays)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Upper_Air_Sounding_Downloads.ipynb</span></code> (download, decode, and Skew-T test)</p></li>
-</ul>
-<p>The installed location can be discovered without hard-coded paths:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-
-<span class="n">notebooks</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"notebooks"</span><span class="p">)</span>
+<p>The source archive keeps the notebooks in <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>. They provide
+portable demonstrations and accept user-selected data. The default
+demonstrations use synthetic inputs for reproducibility. Those inputs
+illustrate file decoding, output structure, and plotting.</p>
+<p>Install the companion wheel or the extracted source with the <code class="docutils literal notranslate"><span class="pre">all</span></code> extra
+as shown in <a class="reference internal" href="installation.html"><span class="doc">Installation on macOS and Rocky Linux</span></a>. Start JupyterLab from the project directory
+using Anaconda Python and select the GV Tools kernel in the notebook.
+The default radar demonstration omits Natural Earth borders and coastlines
+so it can render on a fresh installation without downloading map data.</p>
+<div class="highlight-tcsh notranslate"><div class="highlight"><pre><span></span><span class="nb">set </span><span class="nv">PYTHON</span> <span class="o">=</span> ~/anaconda3/bin/python
+<span class="nv">$PYTHON</span> -m ipykernel install --user --name gv-tools --display-name <span class="s1">'Python (GV Tools)'</span>
+<span class="nv">$PYTHON</span> -m jupyterlab
 </pre></div>
 </div>
-<p>The notebooks may be launched from any directory. Input and output locations
-are controlled by the clean variables in each configuration cell.</p>
+<p>A non-interactive run can write an executed copy to a separate directory.</p>
+<div class="highlight-tcsh notranslate"><div class="highlight"><pre><span></span><span class="nb">set </span><span class="nv">PYTHON</span> <span class="o">=</span> ~/anaconda3/bin/python
+mkdir -p output/notebooks
+<span class="nv">$PYTHON</span> -m nbconvert --to notebook --execute <span class="se">\</span>
+  --ExecutePreprocessor.kernel_name<span class="o">=</span>gv-tools <span class="se">\</span>
+  --output-dir output/notebooks notebooks/check_gv_tools.ipynb
+</pre></div>
+</div>
+<div class="pst-scrollable-table-container"><table class="table" id="id1">
+<caption><span class="caption-text">Notebook workflows</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Notebook</p></th>
+<th class="head"><p>Demonstration</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">check_gv_tools.ipynb</span></code></p></td>
+<td><p>Instrument reader and plotting checks</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Parsivel_NASA_APU_Headers.ipynb</span></code></p></td>
+<td><p>APU native packet values and minute summaries from both SYNOP fields</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PIERS0034_Single_Packet_Daily_Ingest.ipynb</span></code></p></td>
+<td><p>PIERS packet ingest, minute header aggregation, and xarray conversion</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Ingest_WSR88D.ipynb</span></code></p></td>
+<td><p>Level II discovery, signature inspection, and ingest</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MRRPro_Postprocessed_Ingest_and_Display.ipynb</span></code></p></td>
+<td><p>Hourly collection ingest and configurable time-height panels</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Upper_Air_Sounding_Downloads.ipynb</span></code></p></td>
+<td><p>Model profile download and decoding or local profile plotting</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For instrument data, set the source and output options described in each
+notebook’s configuration cell before running it. The upper-air notebook
+requires a configured provider for the live download option. See
+<a class="reference internal" href="sounding.html"><span class="doc">Model soundings and Skew-T plots</span></a> for that configuration.</p>
 </section>
 
 
@@ -505,12 +579,12 @@ are controlled by the clean variables in each configuration cell.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="api/util.html"
+       href="sounding.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Utilities</p>
+        <p class="prev-next-title">Model soundings and Skew-T plots</p>
       </div>
     </a>
     <a class="right-next"
@@ -559,30 +633,6 @@ are controlled by the clean variables in each configuration cell.</p>
 <script defer src="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
 
   <footer class="bd-footer">
-<div class="bd-footer__inner bd-page-width">
-  
-  
-  
-    <div class="footer-items__end">
-      
-        <div class="footer-item">
-
-  <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
-  </p>
-</div>
-      
-        <div class="footer-item">
-<p class="theme-version">
-  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
-</p></div>
-      
-    </div>
-  
-</div>
-
   </footer>
   </body>
 </html>

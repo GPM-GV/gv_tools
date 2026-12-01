@@ -27,4 +27,5 @@ Parsivel decoder
 .. automodule:: gv_tools._parsivel
    :members: iter_days, run, integral_parameters, get_parsivel_classes, terminal_velocity,
       velocity_filter_mask, parse_telegram_line, filename_stamp, discover_input_dates,
-      load_tables, get_integral_parameters, ParsivelClasses
+      load_tables, get_integral_parameters, ParsivelClasses, NASAApuTelegramHeader,
+      parse_nasa_apu_header, interpret_synop_code, combined_synop_precipitation_type

@@ -1,4 +1,4 @@
-"""Create a high-quality Skew-T with GV Tools 0.65.0."""
+"""Create a Skew-T/log-P diagram from a pressure-profile GRIB2 file."""
 
 from __future__ import annotations
 

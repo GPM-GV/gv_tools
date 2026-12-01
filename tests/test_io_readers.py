@@ -94,6 +94,27 @@ def test_aio_rejects_mixed_manufacturers(tmp_path):
         gv_tools.io.read_aio([rm_young, metone])
 
 
+def test_aio_respects_supplied_metadata_timezone(tmp_path):
+    source = tmp_path / "PIERS0042_WX_20260810060005.csv"
+    source.write_text(PACKET_1, encoding="ascii")
+    metadata = gv_tools.InstrumentMetadata(
+        "PIERS0042", "weather_station", "TEST", timezone="America/New_York",
+    )
+    dataset = gv_tools.io.read_aio(source, XARRAY=True, metadata=metadata)
+    assert dataset.attrs["site_id"] == "TEST"
+    assert dataset.attrs["timezone"] == "America/New_York"
+    assert pd.Timestamp(dataset.time.values[0]) == pd.Timestamp("2026-08-10 10:00:13")
+
+
+def test_aio_rejects_mixed_instrument_ids_with_explicit_id(tmp_path):
+    first = tmp_path / "PIERS0042_WX_20260810060005.csv"
+    second = tmp_path / "PIERS0043_WX_20260810060105.csv"
+    first.write_text(PACKET_1, encoding="ascii")
+    second.write_text(PACKET_2, encoding="ascii")
+    with pytest.raises(ValueError, match="multiple AIO instruments"):
+        gv_tools.io.read_aio([first, second], instrument_id="PIERS0042")
+
+
 def test_aio_uses_observation_times_not_filename_dates(tmp_path):
     source = tmp_path / "PIERS0042_WX_20260809000005.csv"
     source.write_text(PACKET_1, encoding="ascii")

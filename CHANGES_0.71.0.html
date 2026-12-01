@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GV Tools 0.71.0 changes</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1d2330; --muted: #5b6475; --rule: #d9dee7; --panel: #f4f6fa;
+  --accent: #1f5fae; --sci: #9a3412; --sci-bg: #fff4ec; --fix-bg: #eef6ff; --ok: #166534; --ok-bg: #ecfdf3;
+  --code-bg: #eef1f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --fg: #e3e7ee; --muted: #9aa3b2; --rule: #2b313c; --panel: #1a1f27;
+    --accent: #7fb0ff; --sci: #ffb488; --sci-bg: #2a1d15; --fix-bg: #16212f; --ok: #86efac; --ok-bg: #12251a;
+    --code-bg: #222833;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --fg: #e3e7ee; --muted: #9aa3b2; --rule: #2b313c; --panel: #1a1f27;
+  --accent: #7fb0ff; --sci: #ffb488; --sci-bg: #2a1d15; --fix-bg: #16212f; --ok: #86efac; --ok-bg: #12251a;
+  --code-bg: #222833;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+a, a:visited { color: var(--accent); }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 1.9rem; margin: 0 0 4px; }
+h2 { font-size: 1.35rem; margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; margin: 22px 0 6px; }
+p, li { max-width: 78ch; overflow-wrap: anywhere; }
+.sub { color: var(--muted); margin: 0 0 18px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--code-bg); padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; font-size: 0.86em; }
+nav.toc { margin-top: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 16px; }
+nav.toc ol { margin: 6px 0; padding-left: 20px; }
+.table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92em; }
+th, td { border-bottom: 1px solid var(--rule); padding: 7px 8px; text-align: left; vertical-align: top; }
+th { background: var(--panel); font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 0.74em; font-weight: 600; padding: 1px 7px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+.tag.sci { color: var(--sci); background: var(--sci-bg); }
+.tag.fix { color: var(--accent); background: var(--fix-bg); }
+.tag.new { color: var(--ok); background: var(--ok-bg); }
+.card { border: 1px solid var(--rule); border-radius: 8px; padding: 4px 16px 10px; margin: 12px 0; }
+.card h3 { margin-top: 12px; }
+.card dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 6px 0 4px; }
+.card dt { color: var(--muted); font-weight: 600; }
+.card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .card dl { grid-template-columns: minmax(0, 1fr); } .card dt { margin-top: 6px; } }
+.note { background: var(--panel); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 4px; }
+.warn { background: var(--sci-bg); border-left: 3px solid var(--sci); padding: 8px 12px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+<h1>GV Tools 0.71.0 — changes from 0.70.0</h1>
+<p class="sub">1 December 2026. Parsivel quality control, MRR collection checks, and reproducible notebooks.</p>
+
+<div class="warn"><strong>Parsivel quality control changes the default sample selection.</strong> OTT sensor status 2 or 3 excludes the measurement. The time series retains affected minutes and records their available fault information.</div>
+
+<nav class="toc"><strong>Contents</strong>
+<ol>
+<li><a href="#parsivel">Parsivel measurements and headers</a></li>
+<li><a href="#radar">Radar and MRR</a></li>
+<li><a href="#delivery">Installation and validation</a></li>
+</ol></nav>
+
+<h2 id="parsivel">1. Parsivel measurements and headers</h2>
+<div class="table-wrap"><table>
+<tr><th>Area</th><th>0.70.0</th><th>0.71.0</th></tr>
+<tr><td>OTT sensor status 2 or 3</td><td>The spectra could contribute to measurements including dry minutes.</td><td>The default <code>max_sensor_status=1</code> excludes them from measurement products. This applies to both NASA APU layouts and nine-field PIERS packets. Fault-only minutes remain on the time axis with zero usable telegrams and missing meteorological data, even at either end or across the complete input.</td></tr>
+<tr><td>Malformed NASA header</td><td>Asking for headers could discard a valid spectrum.</td><td>The reader retains the spectrum subject to the sensor-status check. A duplicate with a decodable header can supply the missing metadata. A numeric visibility outside 0–20,000 m is stored as missing while the other header fields remain available.</td></tr>
+<tr><td>Minute status</td><td>Any nonzero packet status produced minute status 1.</td><td>The minute retains the highest available status, including statuses from packets excluded by quality control.</td></tr>
+<tr><td>Header reflectivity</td><td>The no-echo sentinel contributed about 0.1 mm⁶ m⁻³ to mean linear Z.</td><td>Exact no-echo codes −9.99 and −9.999 dBZ contribute zero linear Z. Other accepted weak echoes keep their measured values. The output for an entirely no-echo minute is −9.99 dBZ.</td></tr>
+<tr><td><code>Unknown</code></td><td>The sum of packet particle counts was compared with the selected threshold when both SYNOP fields were <code>00</code>.</td><td>The same strict sum rule applies to the usable decoded packets, including partial minutes. Equality remains <code>No Precip</code>.</td></tr>
+<tr><td>Precipitation ID across a gap</td><td>Reindexing could convert the ID to float and fill it with NaN.</td><td>The ID stays <code>int16</code> with −1 for missing minutes.</td></tr>
+</table></div>
+
+<p>For example, a minute with one 10 s packet at 5 dBZ and five 10 s no-echo packets has a mean reflectivity of approximately −2.78 dBZ. Its mean is computed in linear Z. The equivalent calculation in 0.70.0 yielded approximately −2.14 dBZ.</p>
+<p><code>sample_duration</code> and <code>telegram_count</code> summarize usable packets. <code>unusable_status_telegrams</code> summarizes exclusions, and <code>max_sensor_status=3</code> disables the status exclusion. The first decoded header that differs from the instrument identity inferred from the filenames generates a warning. A read with two decoded header station identities reports the relevant files and timestamps. UTC aliases are accepted for raw input.</p>
+<p>When the reader identifies duplicate packets, the highest readable status controls both filtering and reporting. <code>conflicting_sensor_status_telegrams</code> counts disagreements, and <code>source_files</code> records which inputs supplied the selected values.</p>
+
+<h2 id="radar">2. Radar and MRR</h2>
+<ul>
+<li>RHI sweep titles use the circular mean of plotted azimuths. The mean handles north crossings and excludes antenna-transition rays omitted from the plot.</li>
+<li>MRR collections verify static physical Doppler axes as well as indexed dimensions before concatenation. Time-dependent Doppler axes remain associated with their original time records.</li>
+<li>TAMU-CC recognition accepts joined filenames and punctuation variants of Texas A&amp;M University–Corpus Christi.</li>
+</ul>
+
+<h2 id="delivery">3. Installation and validation</h2>
+<p>The platform-independent wheel and source archive are used on macOS and Rocky Linux. Follow the <a href="HTML/installation.html">tcsh installation instructions</a>. Notebooks in the source archive support direct source installation and the companion wheel. The default PPI demonstration omits coastlines and administrative boundaries, allowing it to render with an empty Natural Earth cache.</p>
+<p>See <a href="RELEASE_VALIDATION_0.71.0.txt">the release validation report</a> for tested environments, results, and remaining coverage limits.</p>
+</main>
+</body>
+</html>

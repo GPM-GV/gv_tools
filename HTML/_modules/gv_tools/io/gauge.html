@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>gv_tools.io.gauge &#8212; GV Tools 0.65.0 documentation</title>
+    <title>gv_tools.io.gauge &#8212; GV Tools 0.71.0 documentation</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="../../../_static/documentation_options.js?v=dc8ea8b4"></script>
+    <script src="../../../_static/documentation_options.js?v=e515a5bc"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/gv_tools/io/gauge';</script>
@@ -115,7 +115,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.65.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.71.0 documentation</p>
   
 </a></div>
     
@@ -130,15 +130,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -151,15 +144,22 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../mrr.html">
-    MRR2 and MRRPro ingest
+  <a class="nav-link nav-internal" href="../../../userguide.html">
+    User guide
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="../../../supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../parsivel.html">
+    Parsivel processing
   </a>
 </li>
 
@@ -171,6 +171,27 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../mrr.html">
+    MRR2 and MRRPro ingest
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../sounding.html">
+    Model soundings and Skew-T plots
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../../notebooks.html">
     Notebooks
@@ -186,8 +207,8 @@
 
 
 <li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="../../../supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link dropdown-item nav-internal" href="../../../api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -287,15 +308,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="../../../installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -308,6 +322,27 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../userguide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../parsivel.html">
+    Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../../mrr.html">
     MRR2 and MRRPro ingest
   </a>
@@ -315,8 +350,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="../../../radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../sounding.html">
+    Model soundings and Skew-T plots
   </a>
 </li>
 
@@ -336,8 +378,8 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../../supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link nav-internal" href="../../../api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -646,7 +688,7 @@
     <span class="k">if</span> <span class="n">errors</span><span class="p">:</span>
         <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s2">"skipped input files: "</span> <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">errors</span><span class="p">),</span> <span class="ne">RuntimeWarning</span><span class="p">,</span> <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
     <span class="n">frame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">observations</span><span class="p">)</span>
-    <span class="n">key</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"measurement"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">,</span> <span class="s2">"quality"</span><span class="p">]</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"timestamp"</span><span class="p">,</span> <span class="s2">"station_name"</span><span class="p">,</span> <span class="s2">"measurement"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">,</span> <span class="s2">"quality"</span><span class="p">]</span>
     <span class="n">duplicates</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
     <span class="n">frame</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">drop_duplicates</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="s2">"first"</span><span class="p">)</span>
     <span class="n">frame</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">)</span><span class="o">.</span><span class="n">sort_index</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
@@ -853,7 +895,8 @@
 <span class="sd">    ----------</span>
 <span class="sd">    observations</span>
 <span class="sd">        The DataFrame returned by :func:`read_gauge` (index ``timestamp``,</span>
-<span class="sd">        columns ``measurement`` and ``value``).</span>
+<span class="sd">        columns ``measurement`` and ``value``). Convert one station at a time.</span>
+<span class="sd">        Nonfinite, negative, and fractional tip counts are flagged and omitted.</span>
 <span class="sd">    tip_depth_mm</span>
 <span class="sd">        Rain depth of one tip in mm (the gauge's calibration, e.g. 0.254 for</span>
 <span class="sd">        a 0.01 in bucket). Required: GV Tools never assumes a bucket size.</span>
@@ -906,6 +949,10 @@
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">observations</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"measurement"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">observations</span> <span class="ow">or</span> <span class="s2">"value"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">observations</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"observations must be the DataFrame returned by read_gauge"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s2">"station_name"</span> <span class="ow">in</span> <span class="n">observations</span><span class="p">:</span>
+        <span class="n">stations</span> <span class="o">=</span> <span class="n">observations</span><span class="p">[</span><span class="s2">"station_name"</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">str</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">stations</span><span class="p">[</span><span class="n">stations</span><span class="o">.</span><span class="n">ne</span><span class="p">(</span><span class="s2">""</span><span class="p">)]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"convert one gauge station at a time; select a single station before computing rain"</span><span class="p">)</span>
     <span class="n">tip_depth_mm</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">tip_depth_mm</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">tip_depth_mm</span><span class="p">)</span> <span class="ow">or</span> <span class="n">tip_depth_mm</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"tip_depth_mm must be a positive depth in mm"</span><span class="p">)</span>
@@ -917,22 +964,34 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"freq must be positive"</span><span class="p">)</span>
     <span class="n">names</span> <span class="o">=</span> <span class="n">_tip_measurements</span><span class="p">(</span><span class="n">observations</span><span class="p">,</span> <span class="n">measurements</span><span class="p">)</span>
     <span class="n">rate_limit</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">max_rate_mm_h</span><span class="p">)</span> <span class="k">if</span> <span class="n">max_rate_mm_h</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">300.0</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">rate_limit</span><span class="p">)</span> <span class="ow">or</span> <span class="n">rate_limit</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"max_rate_mm_h must be positive and finite or None"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">counter_max</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">counter_max</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">counter_max</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"counter_max must be a positive integer or None"</span><span class="p">)</span>
 
     <span class="c1"># Pass 1: one (begin, end, tips) interval per report, per measurement.</span>
     <span class="n">reports</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">observations</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">observations</span><span class="p">[</span><span class="s2">"measurement"</span><span class="p">]</span><span class="o">.</span><span class="n">eq</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="s2">"value"</span><span class="p">],</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"coerce"</span><span class="p">)</span>
-        <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span><span class="o">.</span><span class="n">sort_index</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">sort_index</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span> <span class="n">na_value</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+        <span class="n">seconds</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e9</span>
+        <span class="n">valid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">values</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">values</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"cumulative"</span> <span class="ow">and</span> <span class="n">counter_max</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">valid</span> <span class="o">&amp;=</span> <span class="n">values</span> <span class="o">&lt;=</span> <span class="n">counter_max</span>
+        <span class="n">invalid_times</span> <span class="o">=</span> <span class="n">seconds</span><span class="p">[</span><span class="o">~</span><span class="n">valid</span><span class="p">]</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span>
         <span class="n">duplicated</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="n">keep</span><span class="o">=</span><span class="s2">"first"</span><span class="p">)</span>
         <span class="n">rows</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="o">~</span><span class="n">duplicated</span><span class="p">]</span>
         <span class="k">if</span> <span class="n">rows</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"measurement </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> has no numeric records"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"measurement </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> has no valid tip-count records"</span><span class="p">)</span>
+        <span class="n">source_first</span><span class="p">,</span> <span class="n">source_last</span> <span class="o">=</span> <span class="n">seconds</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">seconds</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
         <span class="n">seconds</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e9</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">rows</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-        <span class="n">glitch_times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">glitch_times</span> <span class="o">=</span> <span class="n">invalid_times</span>
         <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="s2">"cumulative"</span><span class="p">:</span>
             <span class="n">keep</span> <span class="o">=</span> <span class="n">_glitch_free</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">seconds</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">glitch_window</span><span class="p">),</span> <span class="n">rate_limit</span> <span class="o">/</span> <span class="mf">3600.0</span> <span class="o">/</span> <span class="n">tip_depth_mm</span><span class="p">)</span>
-            <span class="n">glitch_times</span> <span class="o">=</span> <span class="n">seconds</span><span class="p">[</span><span class="o">~</span><span class="n">keep</span><span class="p">]</span>
+            <span class="n">glitch_times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">glitch_times</span><span class="p">,</span> <span class="n">seconds</span><span class="p">[</span><span class="o">~</span><span class="n">keep</span><span class="p">]))</span>
             <span class="n">seconds</span><span class="p">,</span> <span class="n">values</span> <span class="o">=</span> <span class="n">seconds</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
         <span class="n">spacing</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">seconds</span><span class="p">)</span>
         <span class="n">typical</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">spacing</span><span class="p">))</span> <span class="k">if</span> <span class="n">spacing</span><span class="o">.</span><span class="n">size</span> <span class="k">else</span> <span class="n">step</span>
@@ -967,9 +1026,12 @@
             <span class="s2">"intervals"</span><span class="p">:</span> <span class="n">intervals</span><span class="p">,</span> <span class="s2">"glitch_times"</span><span class="p">:</span> <span class="n">glitch_times</span><span class="p">,</span> <span class="s2">"typical"</span><span class="p">:</span> <span class="n">typical</span><span class="p">,</span>
             <span class="s2">"records"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">rows</span><span class="o">.</span><span class="n">size</span><span class="p">),</span> <span class="s2">"duplicates"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">duplicated</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
             <span class="s2">"glitches"</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">glitch_times</span><span class="o">.</span><span class="n">size</span><span class="p">),</span> <span class="s2">"resets"</span><span class="p">:</span> <span class="n">resets</span><span class="p">,</span> <span class="s2">"wraps"</span><span class="p">:</span> <span class="n">wraps</span><span class="p">,</span> <span class="s2">"jumps"</span><span class="p">:</span> <span class="n">jumps</span><span class="p">,</span>
-            <span class="s2">"first"</span><span class="p">:</span> <span class="n">seconds</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"last"</span><span class="p">:</span> <span class="n">seconds</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span>
+            <span class="s2">"first"</span><span class="p">:</span> <span class="n">source_first</span><span class="p">,</span> <span class="s2">"last"</span><span class="p">:</span> <span class="n">source_last</span><span class="p">,</span>
         <span class="p">}</span>
-    <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">]</span> <span class="k">else</span> <span class="n">item</span><span class="p">[</span><span class="s2">"first"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">reports</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
+    <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="nb">min</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="s2">"first"</span><span class="p">],</span> <span class="n">item</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span> <span class="k">if</span> <span class="n">item</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">]</span> <span class="k">else</span> <span class="n">item</span><span class="p">[</span><span class="s2">"first"</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">reports</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+    <span class="p">]</span>
     <span class="n">ends</span> <span class="o">=</span> <span class="p">[</span><span class="n">item</span><span class="p">[</span><span class="s2">"last"</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">reports</span><span class="o">.</span><span class="n">values</span><span class="p">()]</span>
     <span class="n">first_bin</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">starts</span><span class="p">)</span> <span class="o">/</span> <span class="n">step</span><span class="p">))</span>
     <span class="n">last_bin</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="nb">max</span><span class="p">(</span><span class="n">ends</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">/</span> <span class="n">step</span><span class="p">))</span>
@@ -997,8 +1059,6 @@
         <span class="n">gaps</span> <span class="o">=</span> <span class="n">multi</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="k">for</span> <span class="n">begin</span><span class="p">,</span> <span class="n">end</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">reset</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s2">"intervals"</span><span class="p">]:</span>
             <span class="n">target</span> <span class="o">=</span> <span class="n">position</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="mf">1e-6</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">reset</span><span class="p">:</span>
-                <span class="n">flags</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">|=</span> <span class="n">FLAG_COUNTER_RESET</span>
             <span class="n">low</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="n">begin</span> <span class="o">-</span> <span class="n">step</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">step</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">first_bin</span>  <span class="c1"># bins whose centre lies in (begin, end]</span>
             <span class="n">high</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">floor</span><span class="p">((</span><span class="n">end</span> <span class="o">-</span> <span class="n">step</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="n">step</span><span class="p">))</span> <span class="o">-</span> <span class="n">first_bin</span>
             <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">high</span><span class="p">,</span> <span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
@@ -1016,6 +1076,7 @@
                 <span class="n">tips</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span> <span class="o">+</span> <span class="n">moved</span>
                 <span class="n">observed</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="n">no_rate</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="n">flags</span><span class="p">[</span><span class="n">target</span><span class="p">]</span> <span class="o">|=</span> <span class="n">FLAG_AFTER_GAP</span>
+                <span class="n">where</span> <span class="o">=</span> <span class="n">target</span>
             <span class="k">elif</span> <span class="n">high</span> <span class="o">&lt;</span> <span class="n">low</span><span class="p">:</span>  <span class="c1"># the report lies inside one interval: use its centre</span>
                 <span class="n">where</span> <span class="o">=</span> <span class="n">position</span><span class="p">((</span><span class="n">begin</span> <span class="o">+</span> <span class="n">end</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
                 <span class="n">tips</span><span class="p">[</span><span class="n">where</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span>
@@ -1023,8 +1084,10 @@
             <span class="k">elif</span> <span class="n">high</span> <span class="o">==</span> <span class="n">low</span><span class="p">:</span>
                 <span class="n">tips</span><span class="p">[</span><span class="n">low</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span>
                 <span class="n">observed</span><span class="p">[</span><span class="n">low</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+                <span class="n">where</span> <span class="o">=</span> <span class="n">low</span>
             <span class="k">elif</span> <span class="n">count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="n">observed</span><span class="p">[</span><span class="n">low</span><span class="p">:</span><span class="n">high</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># no tip in any of them</span>
+                <span class="n">where</span> <span class="o">=</span> <span class="n">high</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">multi</span> <span class="o">+=</span> <span class="mi">1</span>
                 <span class="n">moved</span> <span class="o">=</span> <span class="n">tips</span><span class="p">[</span><span class="n">low</span><span class="p">:</span><span class="n">high</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
@@ -1033,6 +1096,9 @@
                 <span class="n">tips</span><span class="p">[</span><span class="n">high</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span> <span class="o">+</span> <span class="n">moved</span>
                 <span class="n">observed</span><span class="p">[</span><span class="n">high</span><span class="p">]</span> <span class="o">=</span> <span class="n">no_rate</span><span class="p">[</span><span class="n">high</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
                 <span class="n">flags</span><span class="p">[</span><span class="n">high</span><span class="p">]</span> <span class="o">|=</span> <span class="n">FLAG_MULTI_INTERVAL</span>
+                <span class="n">where</span> <span class="o">=</span> <span class="n">high</span>
+            <span class="k">if</span> <span class="n">reset</span><span class="p">:</span>
+                <span class="n">flags</span><span class="p">[</span><span class="n">where</span><span class="p">]</span> <span class="o">|=</span> <span class="n">FLAG_COUNTER_RESET</span>
         <span class="k">for</span> <span class="n">moment</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="s2">"glitch_times"</span><span class="p">]:</span>
             <span class="n">flags</span><span class="p">[</span><span class="n">position</span><span class="p">(</span><span class="n">moment</span><span class="p">)]</span> <span class="o">|=</span> <span class="n">FLAG_GLITCH_REMOVED</span>
         <span class="n">valid</span> <span class="o">=</span> <span class="n">observed</span> <span class="o">&amp;</span> <span class="o">~</span><span class="n">unknown</span>
@@ -1131,30 +1197,6 @@
 <script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
 
   <footer class="bd-footer">
-<div class="bd-footer__inner bd-page-width">
-  
-  
-  
-    <div class="footer-items__end">
-      
-        <div class="footer-item">
-
-  <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
-  </p>
-</div>
-      
-        <div class="footer-item">
-<p class="theme-version">
-  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
-</p></div>
-      
-    </div>
-  
-</div>
-
   </footer>
   </body>
 </html>

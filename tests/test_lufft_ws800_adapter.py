@@ -55,6 +55,18 @@ def test_read_ws800_full_merges_file_list(tmp_path):
     assert dataset.sizes["time"] == 2
 
 
+def test_ws800_uses_same_logger_layout_across_days_for_pandas_and_xarray(tmp_path):
+    header = "Timestamp,AirTemp_Act,RelHum_Act,AbsPress_Act,MixingRatio_Act\n"
+    first = tmp_path / "PIERS0042_WS800_20260830_daily.csv"
+    second = tmp_path / "PIERS0042_WS800_20260831_daily.csv"
+    first.write_text(header + "20260830000004,,,,10.0\n")
+    second.write_text(header + "20260831000004,25.0,50.0,1013.0,9.9\n")
+    dataset = gv_tools.io.read_ws800_full([first, second], XARRAY=True)
+    frame = gv_tools.io.read_ws800_full([first, second])
+    assert dataset.mixing_ratio_act.values.tolist() == frame.mixing_ratio_act.tolist() == [10.0, 9.9]
+    assert dataset.attrs["source_files"] == ", ".join((first.name, second.name))
+
+
 def test_ws800_enthalpy_and_density_columns_are_relabelled(tmp_path):
     # The PIERS logger writes specific enthalpy under MixingRatio_* and air
     # density under RelPress_*: 25 C, 50 % RH, 1013 hPa -> ~50 kJ/kg, ~1.18 kg/m3.

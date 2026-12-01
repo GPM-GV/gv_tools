@@ -1,9 +1,9 @@
 Dependencies
 ============
 
-GV Tools keeps its required installation small. NumPy, pandas, and xarray are
-the only unconditional dependencies. Install optional groups only for the file
-formats and plotting features in use.
+The core installation requires NumPy, pandas, python-dateutil, and xarray.
+Install optional groups for the workflows you use. The source distribution's
+``pyproject.toml`` and the wheel metadata contain the version requirements.
 
 .. list-table:: Optional dependency groups
    :header-rows: 1
@@ -12,38 +12,31 @@ formats and plotting features in use.
      - Purpose
      - Packages
    * - ``netcdf``
-     - NetCDF-backed MRR and xarray input
-     - h5netcdf (1.8 or newer; xarray 2026.9 needs ``Variable.filters()``), h5py, scipy
+     - MRR files and NetCDF backends
+     - h5netcdf, h5py, SciPy
    * - ``plot``
-     - All Matplotlib figures
-     - matplotlib
+     - Matplotlib time-series figures and instrument quicklooks
+     - Matplotlib
    * - ``radar``
-     - Scanning-radar ingest and mapped figures
-     - ARM Py-ART, xradar, cartopy
+     - Scanning-radar ingest and map projections
+     - ARM Py-ART, xradar, Cartopy
    * - ``notebook``
-     - Validation and example notebooks
-     - JupyterLab, IPython kernel, matplotlib
+     - Notebook execution, editing, and visualization
+     - JupyterLab, IPython kernel, Matplotlib
    * - ``sounding``
-     - GRIB model profiles and Skew-T figures
-     - MetPy, cfgrib, ecCodes, matplotlib
+     - GRIB2 profile decoding and Skew-T figures
+     - MetPy, cfgrib, ecCodes, Matplotlib
    * - ``docs``
-     - Local HTML documentation builds
+     - Local HTML documentation build
      - Sphinx, PyData Sphinx Theme, MyST Parser
+   * - ``test``
+     - Unit test runner
+     - pytest
    * - ``all``
-     - Every runtime, plotting, radar, sounding, and notebook feature
-     - Union of the runtime groups above
+     - All runtime workflows and notebooks
+     - ``netcdf``, ``plot``, ``radar``, ``notebook``, and ``sounding``
 
-Install and inspect dependencies with the required Anaconda Python using
-``tcsh``:
-
-.. code-block:: tcsh
-
-   set WORKSPACE = /Users/dwolff/Desktop/Work/GV_Tools
-   set PACKAGE_DIRECTORY = "$WORKSPACE/gv_tools"
-   set PYTHON = "$HOME/anaconda3/bin/python"
-
-   $PYTHON -m pip install "$PACKAGE_DIRECTORY/dist/gv_tools-0.65.0-py3-none-any.whl[all]"
-   $PYTHON -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
-
-The dependency checker reports unavailable or older packages but does not
-modify the environment.
+Use :doc:`installation` for the commands. A NetCDF4/HDF5 workflow
+should have h5netcdf 1.8 or newer. For an offline installation, make the
+dependency distributions available for the target Python and platform.
+The GV Tools wheel contains only GV Tools.

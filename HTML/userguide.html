@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>User guide &#8212; GV Tools 0.65.0 documentation</title>
+    <title>User guide &#8212; GV Tools 0.71.0 documentation</title>
   
   
   
@@ -39,15 +39,15 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="_static/documentation_options.js?v=dc8ea8b4"></script>
+    <script src="_static/documentation_options.js?v=e515a5bc"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'userguide';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Parsivel processing" href="parsivel.html" />
-    <link rel="prev" title="GV Tools" href="index.html" />
+    <link rel="next" title="Supported instruments and methods" href="supported-instruments.html" />
+    <link rel="prev" title="Dependencies" href="dependencies.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="" />
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.65.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.71.0 documentation</p>
   
 </a></div>
     
@@ -132,16 +132,9 @@
 <nav>
   <ul class="bd-navbar-elements navbar-nav">
     
-<li class="nav-item current active">
-  <a class="nav-link nav-internal" href="#">
-    User guide
-  </a>
-</li>
-
-
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -153,16 +146,23 @@
 </li>
 
 
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="mrr.html">
-    MRR2 and MRRPro ingest
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    User guide
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="parsivel.html">
+    Parsivel processing
   </a>
 </li>
 
@@ -174,6 +174,27 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="mrr.html">
+    MRR2 and MRRPro ingest
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="sounding.html">
+    Model soundings and Skew-T plots
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="notebooks.html">
     Notebooks
@@ -189,8 +210,8 @@
 
 
 <li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link dropdown-item nav-internal" href="api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -291,9 +312,30 @@
 <nav>
   <ul class="bd-navbar-elements navbar-nav">
     
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="installation.html">
+    Installation on macOS and Rocky Linux
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="dependencies.html">
+    Dependencies
+  </a>
+</li>
+
+
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="#">
     User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="supported-instruments.html">
+    Supported instruments and methods
   </a>
 </li>
 
@@ -306,13 +348,6 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="dependencies.html">
-    Dependencies
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
   </a>
@@ -320,8 +355,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sounding.html">
+    Model soundings and Skew-T plots
   </a>
 </li>
 
@@ -341,8 +383,8 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link nav-internal" href="api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -469,37 +511,47 @@
                   
   <section id="user-guide">
 <h1>User guide<a class="headerlink" href="#user-guide" title="Link to this heading">#</a></h1>
-<section id="design-boundary">
-<h2>Design boundary<a class="headerlink" href="#design-boundary" title="Link to this heading">#</a></h2>
-<p>GV Tools reads observations and creates figures. It does not choose data
-output locations, aggregate observations for analysis, generate reports, or
-publish results. Use pandas and xarray methods for those tasks.</p>
+<section id="reading-and-saving">
+<h2>Reading and saving<a class="headerlink" href="#reading-and-saving" title="Link to this heading">#</a></h2>
+<p>GV Tools decodes observations and provides instrument-specific processing and
+figures. Use the returned pandas or xarray object’s methods for analysis and
+serialization. Supply the intended destination when saving data or figures.</p>
 </section>
 <section id="input-selection">
 <h2>Input selection<a class="headerlink" href="#input-selection" title="Link to this heading">#</a></h2>
-<p>Public readers accept an absolute filename, an absolute directory, or an
-explicit sequence of absolute files/directories. Directories are searched
-recursively. A single call must contain files compatible with its reader.
-PIERS readers read consolidated <code class="docutils literal notranslate"><span class="pre">*_daily</span></code> products and packets together and
-keep each observation once (the daily value wins a tie).</p>
+<p>Surface-station, Parsivel, tipping-bucket, and scanning-radar readers accept
+an absolute file or directory path, or an explicit sequence of those paths.
+These readers search directories recursively. Select compatible inputs for
+each call. AIO and Parsivel readers identify instrument files by their naming
+conventions. MRR uses absolute file paths, a directory of NetCDF files, or an
+absolute glob. The 2DVD reader takes one plain or archived drop file.</p>
+<p>PIERS readers accept both consolidated <code class="docutils literal notranslate"><span class="pre">*_daily</span></code> products and individual
+packets. AIO readers prefer daily values at a duplicate observation time.
+The gauge reader drops exact duplicate records. The Parsivel reader reports
+duplicate and conflicting telegrams in its provenance.</p>
 </section>
 <section id="missing-versus-dry">
 <h2>Missing versus dry<a class="headerlink" href="#missing-versus-dry" title="Link to this heading">#</a></h2>
 <p>Parsivel minutes without telegrams and tipping-bucket intervals inside a
-reporting gap are NaN. A zero always means the instrument was reporting and
-saw nothing. Use <code class="docutils literal notranslate"><span class="pre">telegram_count</span></code> (Parsivel) or the <code class="docutils literal notranslate"><span class="pre">*_flag</span></code> columns
-(tipping buckets) to select complete intervals.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gv_tools</span>
+reporting gap have missing precipitation values. Zero filtered drops can
+occur in a sampled Parsivel minute. Use <code class="docutils literal notranslate"><span class="pre">telegram_count</span></code> and
+<code class="docutils literal notranslate"><span class="pre">sample_duration</span></code> to assess coverage, and <code class="docutils literal notranslate"><span class="pre">raw_drop_count</span></code> to distinguish
+zero raw particle detections from zero retained drops. Use the tipping-bucket
+<code class="docutils literal notranslate"><span class="pre">*_flag</span></code> columns to assess the observation intervals.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-<span class="n">frame</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_aio</span><span class="p">(</span><span class="s2">"/data/piers/PIERS0042"</span><span class="p">)</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">gv_tools</span>
+
+<span class="n">inputs</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"input"</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+<span class="n">frame</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_aio</span><span class="p">(</span><span class="n">inputs</span> <span class="o">/</span> <span class="s2">"weather"</span><span class="p">)</span>
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_mrr</span><span class="p">([</span>
-    <span class="s2">"/data/mrr/20261015_000000.nc"</span><span class="p">,</span>
-    <span class="s2">"/data/mrr/20261015_010000.nc"</span><span class="p">,</span>
+    <span class="n">inputs</span> <span class="o">/</span> <span class="s2">"mrr/20261015_000000.nc"</span><span class="p">,</span>
+    <span class="n">inputs</span> <span class="o">/</span> <span class="s2">"mrr/20261015_010000.nc"</span><span class="p">,</span>
 <span class="p">])</span>
 </pre></div>
 </div>
 <p>One PIERS day directory can be supplied separately to each instrument reader:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">day</span> <span class="o">=</span> <span class="s2">"/Volumes/TBW/distro/PIERS_Gauges_Daily/PIERS0045/2026/10/11"</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">day</span> <span class="o">=</span> <span class="n">inputs</span> <span class="o">/</span> <span class="s2">"piers/day"</span>
 <span class="n">weather</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_aio</span><span class="p">(</span><span class="n">day</span><span class="p">)</span>
 <span class="n">gauge</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_gauge</span><span class="p">(</span><span class="n">day</span><span class="p">)</span>
 <span class="n">rain</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_tipping_bucket</span><span class="p">(</span><span class="n">day</span><span class="p">,</span> <span class="n">tip_depth_mm</span><span class="o">=</span><span class="mf">0.254</span><span class="p">)</span>  <span class="c1"># the gauge's gauge_tip</span>
@@ -509,11 +561,12 @@ saw nothing. Use <code class="docutils literal notranslate"><span class="pre">te
 </section>
 <section id="user-controlled-data-output">
 <h2>User-controlled data output<a class="headerlink" href="#user-controlled-data-output" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">frame</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">"/chosen/output/aio.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="n">dataset</span><span class="o">.</span><span class="n">to_netcdf</span><span class="p">(</span><span class="s2">"/chosen/output/mrr.nc"</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">output</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"output"</span><span class="p">)</span>
+<span class="n">output</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">frame</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">"aio.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">dataset</span><span class="o">.</span><span class="n">to_netcdf</span><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">"mrr.nc"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>GV Tools does not wrap these methods or invent filenames.</p>
 </section>
 <section id="user-controlled-figures">
 <h2>User-controlled figures<a class="headerlink" href="#user-controlled-figures" title="Link to this heading">#</a></h2>
@@ -523,7 +576,7 @@ Matplotlib objects for further user customization.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">figure</span><span class="p">,</span> <span class="n">axis</span> <span class="o">=</span> <span class="n">gv_tools</span><span class="o">.</span><span class="n">graph</span><span class="o">.</span><span class="n">plot_instrument_timeseries</span><span class="p">(</span>
     <span class="n">frame</span><span class="p">,</span>
     <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"air_temperature"</span><span class="p">,</span> <span class="s2">"relative_humidity"</span><span class="p">],</span>
-    <span class="n">output</span><span class="o">=</span><span class="s2">"/Users/dwolff/Desktop/Work/GV_Tools/Output/PIERS0045-RMYoung_2026-10-11_weather.png"</span><span class="p">,</span>
+    <span class="n">output</span><span class="o">=</span><span class="n">output</span> <span class="o">/</span> <span class="s2">"weather.png"</span><span class="p">,</span>
     <span class="n">colors</span><span class="o">=</span><span class="p">{</span><span class="s2">"air_temperature"</span><span class="p">:</span> <span class="s2">"firebrick"</span><span class="p">,</span> <span class="s2">"relative_humidity"</span><span class="p">:</span> <span class="s2">"navy"</span><span class="p">},</span>
     <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span>
     <span class="n">dpi</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
@@ -545,20 +598,20 @@ Matplotlib objects for further user customization.</p>
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="index.html"
+       href="dependencies.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">GV Tools</p>
+        <p class="prev-next-title">Dependencies</p>
       </div>
     </a>
     <a class="right-next"
-       href="parsivel.html"
+       href="supported-instruments.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Parsivel processing</p>
+        <p class="prev-next-title">Supported instruments and methods</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -581,7 +634,7 @@ Matplotlib objects for further user customization.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-boundary">Design boundary</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reading-and-saving">Reading and saving</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#input-selection">Input selection</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#missing-versus-dry">Missing versus dry</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#user-controlled-data-output">User-controlled data output</a></li>
@@ -615,30 +668,6 @@ Matplotlib objects for further user customization.</p>
 <script defer src="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
 
   <footer class="bd-footer">
-<div class="bd-footer__inner bd-page-width">
-  
-  
-  
-    <div class="footer-items__end">
-      
-        <div class="footer-item">
-
-  <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
-  </p>
-</div>
-      
-        <div class="footer-item">
-<p class="theme-version">
-  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
-</p></div>
-      
-    </div>
-  
-</div>
-
   </footer>
   </body>
 </html>

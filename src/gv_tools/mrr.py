@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from glob import glob
 from io import BytesIO
 from pathlib import Path
+import re
 from typing import Any
 import warnings
 from zipfile import BadZipFile, ZipFile
@@ -67,6 +68,13 @@ _POSTPROCESSED_SPECTRAL_VARIABLES = frozenset(
 )
 _PIERS0030_LATITUDE = 27.713017
 _PIERS0030_LONGITUDE = -97.318275
+# TAMU-CC, TAMUCC (also joined to a date, as in MRRPro_TAMUCC20230822) or the
+# university's name, which is written with a hyphen or an en dash.
+_TAMUCC_NAME = re.compile(
+    r"(?<![a-z])tamu[-\u2010-\u2014_ ]?cc(?![a-z])|"
+    r"\btexas a\s*&\s*m university\s*[-\u2010-\u2014, ]+\s*corpus christi\b",
+    re.IGNORECASE,
+)
 
 
 _H5NETCDF_MESSAGE = (
@@ -205,14 +213,14 @@ def _read_mrr_file(source: Path, **open_dataset_options: Any) -> xr.Dataset:
 
 
 def _is_tamucc_product(dataset: xr.Dataset, source: Path) -> bool:
-    identity = " ".join(
-        (
-            str(source),
-            str(dataset.attrs.get("location", "")),
-            str(dataset.attrs.get("site_id", "")),
-        )
-    ).casefold()
-    return any(token in identity for token in ("tamu-cc", "tamucc", "corpus christi"))
+    if any(part.casefold() in {"tamu-cc", "tamucc"} for part in source.parent.parts):
+        return True
+    identity = (
+        source.name,
+        str(dataset.attrs.get("location", "")),
+        str(dataset.attrs.get("site_id", "")),
+    )
+    return any(_TAMUCC_NAME.search(value) for value in identity)
 
 
 def _set_scalar_geolocation(dataset: xr.Dataset, name: str, value: float) -> None:
@@ -232,8 +240,11 @@ def _set_scalar_geolocation(dataset: xr.Dataset, name: str, value: float) -> Non
 def _normalize_postprocessed_metadata(dataset: xr.Dataset, source: Path) -> xr.Dataset:
     """Identify the Williams retrieval method and normalize known site metadata."""
     variables = frozenset(dataset.variables)
-    path_text = str(source).casefold()
-    if _POSTPROCESSED_SPECTRAL_VARIABLES <= variables or "_spc_" in path_text:
+    if (
+        _POSTPROCESSED_SPECTRAL_VARIABLES <= variables
+        or "_spc_" in source.name.casefold()
+        or "nc_files_c01_spc" in {part.casefold() for part in source.parent.parts}
+    ):
         method_code = "spc"
         method_name = "Spectral"
         product = "post_processed_spectra"
@@ -267,14 +278,18 @@ def _normalize_postprocessed_metadata(dataset: xr.Dataset, source: Path) -> xr.D
 
 
 def _valid_geolocation(dataset: xr.Dataset, name: str) -> bool:
+    lower, upper = (-90.0, 90.0) if name == "latitude" else (-180.0, 360.0)
+    values = [dataset.attrs.get(name)]
     if name in dataset:
-        values = np.asarray(dataset[name].values, dtype=float)
-        if np.isfinite(values).any():
+        values.append(dataset[name].values)
+    for value in values:
+        try:
+            angles = np.asarray(value, dtype=float)
+        except (TypeError, ValueError):
+            continue
+        if ((angles >= lower) & (angles <= upper)).any():
             return True
-    try:
-        return bool(np.isfinite(float(dataset.attrs[name])))
-    except (KeyError, TypeError, ValueError):
-        return False
+    return False
 
 
 def _warn_missing_geolocation(dataset: xr.Dataset) -> None:
@@ -304,11 +319,33 @@ def _decode_unix_time(dataset: xr.Dataset) -> xr.Dataset:
     decoded = np.full(values.shape, np.datetime64("NaT"), dtype="datetime64[ms]")
     # Round to milliseconds instead of truncating fractional seconds.
     decoded[valid] = np.round(values[valid] * 1000.0).astype(np.int64).astype("datetime64[ms]")
-    dataset = dataset.assign_coords(time=(time.dims, decoded.astype("datetime64[ns]")))
-    dataset.coords["time"].attrs.update(
+    decoded_dataset = dataset.assign_coords(time=(time.dims, decoded.astype("datetime64[ns]")))
+    decoded_dataset.set_close(dataset.close)
+    decoded_dataset.coords["time"].attrs.update(
         standard_name="time", long_name="Time (UTC)", timezone="UTC"
     )
-    return dataset
+    return decoded_dataset
+
+
+def _check_doppler_velocity_axes(datasets: Sequence[xr.Dataset], sources: Sequence[Path]) -> None:
+    """Reject Doppler axes that could be lost during concatenation."""
+    name = "spectrum_Doppler_velocity"
+    reference = datasets[0].variables.get(name)
+    for dataset, source in zip(datasets[1:], sources[1:]):
+        axis = dataset.variables.get(name)
+        if axis is None and reference is None:
+            continue
+        # A time-dependent axis is concatenated alongside each spectrum.
+        if (
+            axis is None
+            or reference is None
+            or axis.dims != reference.dims
+            or axis.attrs.get("units") != reference.attrs.get("units")
+            or ("time" not in axis.dims and not axis.equals(reference))
+        ):
+            raise ValueError(
+                f"MRR inputs contain incompatible {name} axes: {sources[0].name} and {source.name}"
+            )
 
 
 def read_mrr(
@@ -318,7 +355,8 @@ def read_mrr(
 
     ``file`` may be a NetCDF/ZIP file, a directory of ``*.nc`` files, a glob,
     or a sequence of files. Multiple files are loaded and concatenated in
-    chronological order along ``time``. Options are forwarded to
+    chronological order along ``time``. Post-processed spectra must have
+    compatible Doppler velocity axes. Options are forwarded to
     :func:`xarray.open_dataset`.
     MRR2's non-CF Unix timestamp is converted to ``datetime64[ns]`` in UTC;
     MRRPro's CF time coordinate is decoded by xarray. The detected instrument
@@ -351,12 +389,14 @@ def read_mrr(
                 "MRR inputs contain mixed post-processing methods: "
                 f"{sorted(methods)}"
             )
+        _check_doppler_velocity_axes(datasets, sources)
         combined = xr.concat(
             datasets,
             dim="time",
             data_vars="minimal",
             coords="minimal",
             compat="override",
+            join="exact",
             combine_attrs="override",
         ).sortby("time")
         time_index = combined.indexes["time"]

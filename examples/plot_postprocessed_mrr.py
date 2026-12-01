@@ -1,8 +1,9 @@
-"""Read and display post-processed MRRPro files with GV Tools 0.65.0."""
+"""Read and display post-processed MRRPro files."""
 
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 import gv_tools
@@ -15,8 +16,13 @@ def main() -> None:
     parser.add_argument("--maximum-height-km", type=float, default=3.0)
     args = parser.parse_args()
 
-    dataset = gv_tools.io.read_mrr(args.input.expanduser())
+    if not math.isfinite(args.maximum_height_km) or args.maximum_height_km <= 0:
+        parser.error("--maximum-height-km must be positive and finite")
+    dataset = gv_tools.io.read_mrr(args.input.expanduser().resolve())
     product_code = dataset.attrs["mrr_product_code"]
+    fields = ["reflectivity_factor", "radial_velocity", "spectrum_width"]
+    if product_code not in {"mom", "spc"} or any(field not in dataset for field in fields):
+        parser.error("Select post-processed MRRPro moment or spectra-based files with all three moment fields.")
     requested_output = args.output.expanduser()
     output = (
         requested_output
@@ -29,7 +35,7 @@ def main() -> None:
     print(dataset)
     gv_tools.graph.plot_mrr_time_height_quicklook(
         dataset,
-        ["reflectivity_factor", "radial_velocity", "spectrum_width"],
+        fields,
         savefig=output,
         cmaps={
             "reflectivity_factor": "turbo",
@@ -47,7 +53,7 @@ def main() -> None:
             "spectrum_width": "Spectrum width (m/s)",
         },
         height_range_km=(0.0, args.maximum_height_km),
-        title="TAMU-CC C. Williams post-processed MRRPro",
+        title="Post-processed MRRPro",
     )
 
 

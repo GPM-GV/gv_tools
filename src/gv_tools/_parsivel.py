@@ -25,14 +25,19 @@ How a day is built (changed in 0.65.0)
   archives) is counted once.
 * Each telegram holds the drops of the measuring interval that ends at its
   stamp. The interval is inferred per telegram from the spacing of its
-  neighbours (largest spacing that most neighbouring spacings are whole
-  multiples of; robust to any loss rate and to a change of interval) and the
+  neighbours (largest locally supported spacing that fits most gaps) and the
   telegram is counted in the minute that holds the centre of its interval
   (``time_binning="stamp"`` restores 0.50.0's stamp binning).
+  Systematic losses can be indistinguishable from a longer measuring interval.
 * One-minute sums are reported on a complete minute grid. Minutes without a
   telegram are missing (NaN), not dry. ``telegram_count`` and
   ``sample_duration`` (sum of the telegrams' intervals) are reported for every
   minute and every rate uses ``sample_duration``, not a fixed 60 s.
+* (0.71.0) A NASA APU/PIERS telegram whose sensor status is above
+  ``max_sensor_status`` (default 1; OTT status 2 and 3 mean no usable
+  measurement) is pooled -- it still shows the cadence and duplicates -- but
+  left out of every product, so such a minute is missing, not dry. A header
+  that does not decode no longer costs its spectrum.
 
 Science (changed in 0.65.0)
 ---------------------------
@@ -54,12 +59,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields as _dataclass_fields, replace
 from datetime import date, datetime
 from importlib.resources import files as resource_files
 import io
 import logging
 import math
+import operator
 import os
 from pathlib import Path
 import re
@@ -130,6 +136,257 @@ class ParsivelClasses:
     def sampling_area_mm2(self) -> np.ndarray:
         """Effective Parsivel sampling area for each diameter class (mm2)."""
         return SAMPLING_LENGTH_MM * (SAMPLING_WIDTH_MM - self.diameter / 2.0)
+
+
+@dataclass(frozen=True)
+class NASAApuTelegramHeader:
+    """Decoded nine-field header used by NASA APU and PIERS loggers."""
+
+    station_id: str
+    sensor_status: int
+    sensor_temperature_c: int
+    particle_count: int
+    rain_intensity_mm_h: float
+    radar_reflectivity_dbz: float
+    visibility_m: int | float
+    synop_wawa_4680: int
+    synop_ww_4677: int
+    _no_echo: bool | None = field(default=None, repr=False, compare=False)
+
+
+_NASA_MODIFIED_PARSIVEL_ID = re.compile(r"(?:APU\d{2,}|PIERS\d{4,})", re.IGNORECASE)
+
+SYNOP_WAWA_4680 = {
+    0: "No precipitation",
+    47: "Light or moderate freezing precipitation", 48: "Heavy freezing precipitation",
+    51: "Light drizzle", 52: "Moderate drizzle", 53: "Heavy drizzle",
+    54: "Light freezing drizzle", 55: "Moderate freezing drizzle", 56: "Heavy freezing drizzle",
+    57: "Light drizzle with rain", 58: "Moderate or heavy drizzle with rain",
+    61: "Light rain", 62: "Moderate rain", 63: "Heavy rain",
+    64: "Light freezing rain", 65: "Moderate freezing rain", 66: "Heavy freezing rain",
+    67: "Light rain or drizzle with snow", 68: "Moderate or heavy rain or drizzle with snow",
+    71: "Light snow", 72: "Moderate snow", 73: "Heavy snow", 77: "Snow grains",
+    87: "Light soft hail", 88: "Moderate or heavy soft hail", 89: "Hail",
+}
+SYNOP_WW_4677 = {
+    0: "No precipitation",
+    51: "Light continuous non-freezing drizzle",
+    53: "Moderate continuous non-freezing drizzle",
+    55: "Heavy continuous non-freezing drizzle",
+    56: "Light freezing drizzle", 57: "Moderate or heavy freezing drizzle",
+    58: "Light drizzle and rain", 59: "Moderate or heavy drizzle and rain",
+    60: "Light intermittent non-freezing rain", 61: "Light continuous non-freezing rain",
+    62: "Moderate intermittent non-freezing rain", 63: "Moderate continuous non-freezing rain",
+    64: "Heavy intermittent non-freezing rain", 65: "Heavy continuous non-freezing rain",
+    66: "Light freezing rain", 67: "Moderate or heavy freezing rain",
+    68: "Light rain or drizzle and snow", 69: "Moderate or heavy rain or drizzle and snow",
+    71: "Light continuous snow", 73: "Moderate continuous snow", 75: "Heavy continuous snow",
+    77: "Snow grains",
+    87: "Light soft hail", 88: "Moderate or heavy soft hail",
+    89: "Light hail", 90: "Moderate or heavy hail",
+}
+
+_SYNOP_PHASES = {
+    4680: {
+        "no_precip": {0},
+        "liquid": {51, 52, 53, 57, 58, 61, 62, 63},
+        "mixed": {67, 68},
+        "snow": {71, 72, 73, 77},
+        "freezing": {47, 48, 54, 55, 56, 64, 65, 66},
+        "hail": {87, 88, 89},
+    },
+    4677: {
+        "no_precip": {0},
+        "liquid": {51, 53, 55, 58, 59, 60, 61, 62, 63, 64, 65},
+        "mixed": {68, 69},
+        "snow": {71, 73, 75, 77},
+        "freezing": {56, 57, 66, 67},
+        "hail": {87, 88, 89, 90},
+    },
+}
+
+PRECIPITATION_TYPE_IDS = {
+    "No Precip": 10,
+    "Liquid": 20,
+    "Mixed": 30,
+    "Snow": 40,
+    "Hail": 50,
+    "Unknown": 99,
+}
+MISSING_PRECIPITATION_TYPE_ID = -1
+
+# OTT sensor status (telegram field 18, the ST field of the NASA header):
+# 0 OK, 1 laser glass dirty but measurements still possible, 2 glass dirty or
+# partially covered and no usable measurement possible, 3 laser damaged.
+# Telegrams above max_sensor_status are left out of the products.
+DEFAULT_MAX_SENSOR_STATUS = 1
+# The Parsivel reports no precipitation (Z = 0) as -9.99 dBZ (-9.999 in the 32-bit field).
+NO_ECHO_DBZ = -9.99
+_HIGHEST_SENSOR_STATUS = 3
+_STATUS_TEXT = {"0": 0, "1": 1, "2": 2, "3": 3}
+_STATION_CACHE: dict[str, bool] = {}
+
+# One bit per broad phase, so a minute's phases can be OR-ed together.
+_PHASE_BIT = {
+    phase: 1 << position
+    for position, phase in enumerate(("no_precip", "liquid", "mixed", "snow", "freezing", "hail"))
+}
+
+
+def _phase_bit_table(table: int) -> np.ndarray:
+    bits = np.full(100, _PHASE_BIT["liquid"], dtype=np.int64)  # unmapped codes count as liquid
+    for phase, codes in _SYNOP_PHASES[table].items():
+        for code in codes:
+            bits[code] = _PHASE_BIT[phase]
+    return bits
+
+
+_SYNOP_PHASE_BITS = {table: _phase_bit_table(table) for table in _SYNOP_PHASES}
+
+
+def interpret_synop_code(code: int, table: int) -> str:
+    """Return the OTT precipitation interpretation for a SYNOP code."""
+    lookup = SYNOP_WAWA_4680 if table == 4680 else SYNOP_WW_4677 if table == 4677 else None
+    if lookup is None:
+        raise ValueError("SYNOP table must be 4680 or 4677")
+    value = int(code)
+    return lookup.get(value, f"Unmapped SYNOP Table {table} code {value:02d}")
+
+
+def _synop_phase(code: int, table: int) -> str:
+    """Return the broad phase represented by one OTT-produced SYNOP code."""
+    try:
+        categories = _SYNOP_PHASES[table]
+    except KeyError as exc:
+        raise ValueError("SYNOP table must be 4680 or 4677") from exc
+    value = int(code)
+    for phase, values in categories.items():
+        if value in values:
+            return phase
+    # The requested reduction defines liquid by the absence of a frozen,
+    # snow, or hail category. Preserve the raw code and description so an
+    # unexpected firmware value remains auditable.
+    return "liquid"
+
+
+def combined_synop_precipitation_type(
+    wawa_codes: Sequence[int], ww_codes: Sequence[int]
+) -> str:
+    """Reduce both SYNOP fields in one minute to one precipitation category.
+
+    ``No Precip`` requires every code in both tables to report no
+    precipitation. ``Snow`` and ``Hail`` require matching evidence from both
+    tables. Explicit liquid/frozen mixtures, freezing rain, conflicting
+    frozen types, or disagreement between liquid and frozen evidence are
+    ``Mixed``. Otherwise the result is ``Liquid``.
+    """
+    wawa = [_synop_phase(value, 4680) for value in wawa_codes]
+    ww = [_synop_phase(value, 4677) for value in ww_codes]
+    if not wawa or not ww:
+        raise ValueError("both SYNOP tables require at least one code")
+    phases = wawa + ww
+    if set(phases) == {"no_precip"}:
+        return "No Precip"
+    evidence = {phase for phase in phases if phase != "no_precip"}
+    if evidence <= {"liquid"}:
+        return "Liquid"
+    if "mixed" in evidence or "freezing" in evidence:
+        return "Mixed"
+    if evidence == {"snow"} and "snow" in wawa and "snow" in ww:
+        return "Snow"
+    if evidence == {"hail"} and "hail" in wawa and "hail" in ww:
+        return "Hail"
+    return "Mixed"
+
+
+def parse_nasa_apu_header(body: str | Sequence[str]) -> NASAApuTelegramHeader:
+    """Decode the nine NASA-modified fields before the 1024 spectrum counts.
+
+    ``body`` may be the complete text after the timestamp semicolon or a
+    sequence containing its first nine fields. The documented order is
+    ``STATION,ST,TEMP,N,R,Z,VIS,WX4680,WX4677,RAW_DATA``, where
+    ``STATION`` is an APU or PIERS identifier.
+    """
+    return _parse_nasa_apu_header(body, allow_invalid_visibility=False)
+
+
+def _parse_nasa_apu_header(body: str | Sequence[str], *, allow_invalid_visibility: bool) -> NASAApuTelegramHeader:
+    if isinstance(body, str):
+        fields = body.split(",", SPECTRUM_OFFSET)
+        del fields[SPECTRUM_OFFSET:]
+    else:
+        fields = [str(value) for value in body]
+    if len(fields) != SPECTRUM_OFFSET:
+        raise ValueError(f"NASA-modified Parsivel header requires {SPECTRUM_OFFSET} fields; got {len(fields)}")
+    station = fields[0].strip().upper()
+    if _NASA_MODIFIED_PARSIVEL_ID.fullmatch(station) is None:
+        raise ValueError(f"invalid NASA-modified Parsivel station identifier: {fields[0].strip()!r}")
+    try:  # int() and float() ignore surrounding white space
+        status, temperature, particles = int(fields[1]), int(fields[2]), int(fields[3])
+        rain, reflectivity = float(fields[4]), float(fields[5])
+        visibility, wx4680, wx4677 = int(fields[6]), int(fields[7]), int(fields[8])
+    except ValueError as exc:
+        raise ValueError("NASA-modified Parsivel header contains a non-numeric measurement") from exc
+    # Checked in this order, so the first failing field names the error.
+    if not 0 <= status <= 3:
+        raise ValueError("sensor status must be 0..3")
+    if not -99 <= temperature <= 100:
+        raise ValueError("sensor temperature must be -99..100 degC")
+    if not 0 <= particles <= 99_999:
+        raise ValueError("particle count must be 0..99999")
+    if not (math.isfinite(rain) and 0 <= rain <= 9_999.999):
+        raise ValueError("rain intensity must be 0..9999.999 mm/h")
+    # The 16-bit field (OTT 33) runs -9.99..99.99; -9.999..99.999 also admits the
+    # 32-bit field (OTT 07). Either minimum means no precipitation (Z = 0).
+    if not (math.isfinite(reflectivity) and -9.999 <= reflectivity <= 99.999):
+        raise ValueError("radar reflectivity must be -9.999..99.999 dBZ")
+    if not 0 <= visibility <= 20_000:
+        if not allow_invalid_visibility:
+            raise ValueError("visibility must be 0..20000 m")
+        visibility = math.nan
+    if not 0 <= wx4680 <= 99:
+        raise ValueError("SYNOP wawa code must be 00..99")
+    if not 0 <= wx4677 <= 99:
+        raise ValueError("SYNOP ww code must be 00..99")
+    # The number of fractional digits distinguishes -9.99 (16-bit sentinel)
+    # from -9.990 (32-bit measurement). -9.999 is the 32-bit sentinel.
+    fraction = fields[5].strip().lower().partition("e")[0].partition(".")[2]
+    no_echo = reflectivity == (-9.999 if len(fraction) >= 3 else NO_ECHO_DBZ)
+    return NASAApuTelegramHeader(
+        station, status, temperature, particles, rain, reflectivity,
+        visibility, wx4680, wx4677, _no_echo=no_echo,
+    )
+
+
+def _nasa_status(body: str) -> int | None:
+    """Sensor status of a NASA APU/PIERS telegram body; None for any other layout.
+
+    Reads only the station and status fields, so the status is known (and a
+    telegram the sensor flags as unusable can be left out) without decoding
+    the whole header.
+    """
+    first = body.find(",")
+    if first < 0:
+        return None
+    station = body[:first]
+    known = _STATION_CACHE.get(station)
+    if known is None:
+        known = _NASA_MODIFIED_PARSIVEL_ID.fullmatch(station.strip().upper()) is not None
+        if len(_STATION_CACHE) < 4_096:
+            _STATION_CACHE[station] = known
+    if not known:
+        return None
+    second = body.find(",", first + 1)
+    text = body[first + 1:second] if second > 0 else body[first + 1:]
+    status = _STATUS_TEXT.get(text)
+    if status is None:
+        try:
+            status = int(text)
+        except ValueError:
+            return None
+        if not 0 <= status <= _HIGHEST_SENSOR_STATUS:
+            return None
+    return status
 
 
 def _data_root():
@@ -424,14 +681,18 @@ def _segments(text: str):
     ]
 
 
-def parse_telegram_line(line: str, *, spectrum_offset: int = SPECTRUM_OFFSET, strict_fields: bool = True,
-                        _layout: list | None = None):
-    """Return ``(telegrams, rejected)`` for one text line.
+_HEADER_OFF, _HEADER_STRICT, _HEADER_LENIENT = 0, 1, 2
 
-    ``telegrams`` is a list of ``(epoch_seconds, counts)`` with ``counts`` a
-    ``uint16`` array of the 1024 raw spectrum values in instrument order.
-    Two telegrams run together on one line are split at their time stamps
-    and text before a time stamp is ignored.
+
+def _decode_line(line: str, spectrum_offset: int, strict_fields: bool, header_mode: int,
+                 layout: list | None, want_status: bool):
+    """Return ``([(epoch, counts, header, status), ...], rejected)`` for one line.
+
+    ``header_mode`` ``_HEADER_STRICT`` rejects a telegram whose NASA header
+    does not decode; ``_HEADER_LENIENT`` keeps its spectrum with ``header``
+    None, so asking for header products never changes the drop counts.
+    ``status`` is the NASA sensor status when ``want_status`` and the layout
+    is the NASA one, else None.
     """
     text = line.strip("\x00 \t\r\n﻿")
     if not text:
@@ -439,6 +700,7 @@ def parse_telegram_line(line: str, *, spectrum_offset: int = SPECTRUM_OFFSET, st
     segments = _segments(text)
     if not segments:
         return [], 1
+    nasa = spectrum_offset == SPECTRUM_OFFSET
     telegrams = []
     rejected = 0
     for stamp, body in segments:
@@ -446,15 +708,53 @@ def parse_telegram_line(line: str, *, spectrum_offset: int = SPECTRUM_OFFSET, st
         if epoch is None:
             rejected += 1
             continue
-        counts, status = _spectrum_counts(body, spectrum_offset, strict_fields)
+        counts, outcome = _spectrum_counts(body, spectrum_offset, strict_fields)
         if counts is None:
             rejected += 1
-            if status == _BAD_LAYOUT and _layout is not None:
+            if outcome == _BAD_LAYOUT and layout is not None:
                 trimmed = body.rstrip()
-                _layout.append(trimmed.count(",") + (0 if trimmed.endswith(",") else 1))
+                layout.append(trimmed.count(",") + (0 if trimmed.endswith(",") else 1))
             continue
-        telegrams.append((epoch, counts))
+        header = None
+        if header_mode:
+            if not nasa:
+                raise ValueError("NASA-modified Parsivel header decoding requires spectrum_offset=9")
+            try:
+                header = _parse_nasa_apu_header(body, allow_invalid_visibility=header_mode == _HEADER_LENIENT)
+            except ValueError:
+                if header_mode == _HEADER_STRICT:
+                    rejected += 1
+                    continue
+        if header is not None:
+            status = header.sensor_status
+        else:
+            # Legacy NASA APU files carry station, status and temperature only.
+            status = _nasa_status(body) if want_status and spectrum_offset in (3, SPECTRUM_OFFSET) else None
+        telegrams.append((epoch, counts, header, status))
     return telegrams, rejected
+
+
+def parse_telegram_line(line: str, *, spectrum_offset: int = SPECTRUM_OFFSET, strict_fields: bool = True,
+                        include_header: bool = False, _layout: list | None = None):
+    """Return ``(telegrams, rejected)`` for one text line.
+
+    ``telegrams`` is a list of ``(epoch_seconds, counts)`` with ``counts`` a
+    ``uint16`` array of the 1024 raw spectrum values in instrument order.
+    With ``include_header=True``, the list instead contains
+    ``(epoch_seconds, counts, NASAApuTelegramHeader)`` and the NASA-modified
+    header is decoded and validated; a telegram whose header does not
+    validate is rejected here. (The readers keep such a telegram's spectrum
+    and leave only its header values missing.)
+    Two telegrams run together on one line are split at their time stamps
+    and text before a time stamp is ignored.
+    """
+    telegrams, rejected = _decode_line(
+        line, spectrum_offset, strict_fields, _HEADER_STRICT if include_header else _HEADER_OFF,
+        _layout, False,
+    )
+    if include_header:
+        return [(epoch, counts, header) for epoch, counts, header, _ in telegrams], rejected
+    return [(epoch, counts) for epoch, counts, _, _ in telegrams], rejected
 
 
 @dataclass
@@ -752,8 +1052,8 @@ def _rolling_mode(gaps: np.ndarray) -> np.ndarray:
     A lost telegram makes a gap a whole multiple of the measuring interval,
     so over a window of gaps the interval is the largest gap value that (a)
     at least 80 % of the window's gaps are whole multiples of and (b) itself
-    occurs at least three times. This holds for any loss rate, whereas a
-    median doubles once half the telegrams are missing. The rule is applied
+    occurs at least three times. This can tolerate losses when enough
+    single-interval gaps remain. The rule is applied
     to the 15 gaps before, the 15 gaps after and the 31 gaps around each
     gap; the largest answer that does not exceed the gap itself is kept
     (measuring intervals cannot overlap), which keeps a change of the
@@ -863,13 +1163,30 @@ def _day_label(day: int) -> str:
 class _Assembler:
     """Pool telegrams by time stamp and turn finished UTC days into products."""
 
-    def __init__(self, classes, *, fall_speed, telegram_interval_s, full_day, include_spectrum,
-                 spectrum_offset, strict_fields, time_binning, first_day, last_day, latest=None):
+    def __init__(self, classes, *, fall_speed, telegram_interval_s, full_day, include_spectrum, include_header,
+                 synop_unknown_drop_threshold, spectrum_offset, strict_fields, time_binning,
+                 first_day, last_day, latest=None, max_sensor_status=DEFAULT_MAX_SENSOR_STATUS,
+                 expected_station=None):
         self.classes = classes
         self.fall_speed = fall_speed
         self.user_interval = None if telegram_interval_s is None else float(telegram_interval_s)
         self.full_day = full_day
         self.include_spectrum = include_spectrum
+        self.include_header = include_header
+        self.synop_unknown_drop_threshold = synop_unknown_drop_threshold
+        self.max_sensor_status = int(max_sensor_status)
+        self.unusable: set[int] = set()  # pooled stamps whose sensor status is above max_sensor_status
+        self.status: dict[int, tuple[int, int]] = {}  # highest readable status and its source
+        self.status_conflicts: set[int] = set()
+        self.unusable_total = 0
+        self.invalid_header_total = 0
+        self.invalid_visibility_total = 0
+        # The station the files are named for, when it is a NASA APU/PIERS identifier.
+        expected = None if expected_station is None else str(expected_station).strip().upper()
+        self.expected_station = (
+            expected if expected and _NASA_MODIFIED_PARSIVEL_ID.fullmatch(expected) else None
+        )
+        self.reported_files: set[int] = set()  # sources whose rejected lines a product reports
         self.spectrum_offset = int(spectrum_offset)
         self.strict_fields = strict_fields
         self.time_binning = time_binning
@@ -878,6 +1195,11 @@ class _Assembler:
         self.keep_until = None if last_day is None else (last_day + 1) * SECONDS_PER_DAY + _HALF_SPAN
         self.latest = latest
         self.spectra: dict[int, np.ndarray] = {}
+        self.headers: dict[int, NASAApuTelegramHeader] = {}
+        self.header_origin: dict[int, int] = {}
+        self.visibility_origin: dict[int, int] = {}
+        self.header_station_id: str | None = None
+        self.header_station_where = ""  # file and time of the first decoded header
         self.origin: dict[int, int] = {}
         self.labels: list[str] = []
         self.source_days: list[frozenset] = []
@@ -915,6 +1237,7 @@ class _Assembler:
         windowed = self.keep_from is not None or self.keep_until is not None
         keep_from = -math.inf if self.keep_from is None else self.keep_from
         keep_until = math.inf if self.keep_until is None else self.keep_until
+        header_mode = _HEADER_LENIENT if self.include_header else _HEADER_OFF
         try:
             for line in source.lines():
                 if windowed and line[14:15] == ";" and line.find(";", 15) == -1:
@@ -924,13 +1247,13 @@ class _Assembler:
                         if source.ordered and epoch >= keep_until and _usable_epoch(epoch, self.latest):
                             break  # every later telegram of this source is after the window
                         continue
-                telegrams, bad = parse_telegram_line(
-                    line, spectrum_offset=self.spectrum_offset, strict_fields=self.strict_fields,
-                    _layout=self.layout_fields,
+                telegrams, bad = _decode_line(
+                    line, self.spectrum_offset, self.strict_fields, header_mode, self.layout_fields, True,
                 )
                 rejected += bad
-                for epoch, counts in telegrams:
-                    if not self._add(epoch, counts, label_id):
+                for epoch, counts, header, status in telegrams:
+                    added = self._add(epoch, counts, label_id, header=header, status=status)
+                    if not added:
                         rejected += 1  # impossible time stamp
                         continue
                     if source.ordered and (release_at is None or epoch >= release_at):
@@ -944,7 +1267,8 @@ class _Assembler:
         if rejected:
             LOGGER.info("%s: %d line(s) were not complete telegrams", source.label, rejected)
 
-    def _add(self, epoch: int, counts: np.ndarray, label_id: int) -> bool:
+    def _add(self, epoch: int, counts: np.ndarray, label_id: int, *,
+             header: NASAApuTelegramHeader | None = None, status: int | None = None) -> bool:
         """Pool one telegram; False when its stamp is impossible (before 2005 or far in the future)."""
         if not _usable_epoch(epoch, self.latest):
             self.impossible += 1
@@ -956,6 +1280,8 @@ class _Assembler:
         if self.released_until is not None and epoch < self.released_until:
             self.late += 1  # belongs to a day already produced
             return True
+        if header is not None and header.station_id != self.header_station_id:
+            self._new_station(header.station_id, epoch, label_id)
         known = self.spectra.get(epoch)
         day = epoch // SECONDS_PER_DAY
         if known is None:
@@ -965,7 +1291,67 @@ class _Assembler:
             self.duplicates[day] = self.duplicates.get(day, 0) + 1
         else:
             self.conflicts[day] = self.conflicts.get(day, 0) + 1
+            return True
+        incoming_status = None if status is None else (status, label_id)
+        self._merge_telegram_metadata(epoch, incoming_status, header, label_id, label_id)
         return True
+
+    def _merge_telegram_metadata(self, epoch, incoming_status, header, header_source, visibility_source):
+        """Merge the metadata of a copy without changing the retained spectrum."""
+        status_entry = self.status.get(epoch)
+        if incoming_status is not None:
+            status = incoming_status[0]
+            if status_entry is not None and status != status_entry[0]:
+                self.status_conflicts.add(epoch)
+            if status_entry is None or status > status_entry[0]:
+                status_entry = self.status[epoch] = incoming_status
+                if status > self.max_sensor_status:
+                    self.unusable.add(epoch)
+        previous = self.headers.get(epoch)
+        if header is not None:
+            if previous is None:
+                previous = self.headers[epoch] = header
+                self.header_origin[epoch] = header_source
+                if visibility_source != header_source:
+                    self.visibility_origin[epoch] = visibility_source
+            elif math.isnan(previous.visibility_m) and not math.isnan(header.visibility_m):
+                previous = self.headers[epoch] = replace(previous, visibility_m=header.visibility_m)
+                self.visibility_origin[epoch] = visibility_source
+        # The same conservative status governs the output and the filter,
+        # even when the copy reporting it has a damaged header.
+        if previous is not None and status_entry is not None and previous.sensor_status != status_entry[0]:
+            self.headers[epoch] = replace(previous, sensor_status=status_entry[0])
+
+    def _remove_telegram(self, epoch: int) -> None:
+        del self.spectra[epoch]
+        del self.origin[epoch]
+        self.headers.pop(epoch, None)
+        self.header_origin.pop(epoch, None)
+        self.visibility_origin.pop(epoch, None)
+        self.frozen.pop(epoch, None)
+        self.status.pop(epoch, None)
+        self.status_conflicts.discard(epoch)
+        self.unusable.discard(epoch)
+
+    def _new_station(self, station: str, epoch: int, label_id: int) -> None:
+        """Take the first header's station as the reference; any other station is an error."""
+        where = f"{self.labels[label_id]} at {pd.Timestamp(epoch, unit='s')}"
+        if self.header_station_id is not None:
+            named = (
+                f"; the files are named for {self.expected_station}" if self.expected_station is not None else ""
+            )
+            raise ValueError(
+                "NASA-modified Parsivel station identifier must be the same in every packet; "
+                f"found {self.header_station_id!r} ({self.header_station_where}) and {station!r} ({where}){named}"
+            )
+        self.header_station_id = station
+        self.header_station_where = where
+        if self.expected_station is not None and station != self.expected_station:
+            LOGGER.warning(
+                "%s: the NASA header names station %s, but the files are read as instrument %s; "
+                "check that the files are named for the instrument that wrote them",
+                where, station, self.expected_station,
+            )
 
     # -- releasing -------------------------------------------------------
     def _next_day(self) -> int:
@@ -1053,9 +1439,14 @@ class _Assembler:
                     keep[position] = False
                     stamp_day = second // SECONDS_PER_DAY
                     self.duplicates[stamp_day] = self.duplicates.get(stamp_day, 0) + 1
-                    del self.spectra[second]
-                    del self.origin[second]
-                    self.frozen.pop(second, None)
+                    header_source = self.header_origin.get(second)
+                    self._merge_telegram_metadata(
+                        first, self.status.get(second), self.headers.get(second),
+                        header_source, self.visibility_origin.get(second, header_source),
+                    )
+                    if second in self.status_conflicts:
+                        self.status_conflicts.add(first)
+                    self._remove_telegram(second)
                     continue
             last = position
         return keys[keep]
@@ -1085,13 +1476,26 @@ class _Assembler:
         consumed = centre < day_end
         self.late += int(np.count_nonzero(consumed & (centre < day_start)))
         day_keys, day_intervals, day_centre = keys[take], intervals[take], centre[take]
-        spectra = [self.spectra[key] for key in day_keys.tolist()]
-        origins = [self.origin[key] for key in day_keys.tolist()]
+        day_list = day_keys.tolist()
+        spectra = [self.spectra[key] for key in day_list]
+        # A telegram whose header did not decode has no entry: its header values are missing.
+        headers = [self.headers.get(key) for key in day_list] if self.include_header else None
+        origins = {self.origin[key] for key in day_list}
+        origins.update(self.header_origin[key] for key in day_list if key in self.header_origin)
+        origins.update(self.visibility_origin[key] for key in day_list if key in self.visibility_origin)
+        status_entries = [self.status.get(key) for key in day_list]
+        origins.update(entry[1] for entry in status_entries if entry is not None)
+        statuses = (
+            np.array([entry[0] if entry is not None else np.nan for entry in status_entries])
+            if headers is not None else None
+        )
+        status_conflicts = sum(key in self.status_conflicts for key in day_list)
+        usable = None
+        if self.unusable:
+            usable = np.fromiter((key not in self.unusable for key in day_list), dtype=bool, count=len(day_list))
         done = keys[consumed]
         for key in done.tolist():
-            del self.spectra[key]
-            del self.origin[key]
-            self.frozen.pop(key, None)
+            self._remove_telegram(key)
         for position in np.flatnonzero(~consumed).tolist():
             self.frozen[int(keys[position])] = (float(intervals[position]), how[position])
         self.context = np.r_[self.context, done][-(2 * _CADENCE_HALF_WINDOW + 1):]
@@ -1102,13 +1506,20 @@ class _Assembler:
         )
         if day_keys.size == 0 or not inside:
             return None
-        return self._products(day, day_centre, day_intervals, how[take], np.stack(spectra), origins)
+        return self._products(
+            day, day_keys, day_centre, day_intervals, how[take], np.stack(spectra), origins, headers,
+            usable, statuses, status_conflicts,
+        )
 
-    def _products(self, day, centre, intervals, how, spectra, origins):
+    def _products(self, day, packet_keys, centre, intervals, how, spectra, origins, headers,
+                  usable, statuses, status_conflicts):
+        """Build the day's tables; ``usable`` False marks telegrams left out by sensor status."""
         day_start = day * SECONDS_PER_DAY
         minute = np.floor((centre - day_start) / 60.0).astype(np.int64)
         order = np.argsort(minute, kind="stable")
         minute, intervals, spectra = minute[order], intervals[order], spectra[order]
+        used = None if usable is None else usable[order]
+        ordered_headers = [headers[position] for position in order.tolist()] if self.include_header else None
         bounds = np.r_[np.flatnonzero(np.r_[True, minute[1:] != minute[:-1]]), minute.size]
         counts = np.zeros((MINUTES_PER_DAY, N_SPECTRUM), dtype=np.int32)
         telegrams = np.zeros(MINUTES_PER_DAY, dtype=np.int32)
@@ -1116,26 +1527,51 @@ class _Assembler:
         # A slice sum per minute is ~15x faster than np.add.reduceat along axis 0.
         for begin, end in zip(bounds[:-1].tolist(), bounds[1:].tolist()):
             row = minute[begin]
-            counts[row] = spectra[begin:end].sum(axis=0, dtype=np.int32)
-            telegrams[row] = end - begin
-            seconds[row] = intervals[begin:end].sum()
+            if used is None or used[begin:end].all():
+                counts[row] = spectra[begin:end].sum(axis=0, dtype=np.int32)
+                telegrams[row] = end - begin
+                seconds[row] = intervals[begin:end].sum()
+            else:
+                keep = used[begin:end]
+                counts[row] = spectra[begin:end][keep].sum(axis=0, dtype=np.int32)
+                telegrams[row] = int(np.count_nonzero(keep))
+                seconds[row] = intervals[begin:end][keep].sum()
         del spectra
         # Field 93 lists the 32 diameter classes of velocity class 1, then of
         # velocity class 2, ...: reshape to (velocity, diameter) and transpose.
         grid = np.ascontiguousarray(counts.reshape(MINUTES_PER_DAY, N_CLASSES, N_CLASSES).transpose(0, 2, 1))
         index = pd.to_datetime(day_start + 60 * np.arange(MINUTES_PER_DAY, dtype=np.int64), unit="s")
+        first_received, last_received = index[minute[[0, -1]]]
+        window = slice(None)
         if not self.full_day:
-            observed = np.flatnonzero(telegrams)
+            # Minutes that received a telegram, used or not, so the window is the same either way.
+            observed = minute[bounds[:-1]]
             window = slice(int(observed[0]), int(observed[-1]) + 1)
             grid, telegrams, seconds, index = grid[window], telegrams[window], seconds[window], index[window]
         duration = np.where(telegrams > 0, seconds, np.nan)
         parameters, nd, moments = integral_parameters(grid, duration, self.classes, fall_speed=self.fall_speed)
         parms, psd, moment_frame = _frames(index, parameters, nd, moments, self.classes, telegrams, seconds)
-        used = sorted(set(origins))
+        unusable = 0 if used is None else int(used.size - np.count_nonzero(used))
+        invalid_headers = 0
+        invalid_visibility = 0
+        if self.include_header:
+            invalid_headers = sum(1 for header in headers if header is None)
+            invalid_visibility = sum(1 for header in headers if header is not None and math.isnan(header.visibility_m))
+            one_minute_headers = minute_header_dataframe(
+                minute, bounds, ordered_headers, intervals,
+                unknown_drop_threshold=self.synop_unknown_drop_threshold, usable=used,
+                packet_status=statuses[order],
+            )
+            one_minute_headers = one_minute_headers.iloc[window]
+            one_minute_headers.index = index
+            for column in one_minute_headers:
+                parms[column] = one_minute_headers[column].to_numpy()
+        used = sorted(origins)
         touching = sorted(set(used).union(
             item for item, days in enumerate(self.source_days) if day in days
         ))
         by_file = {self.labels[item]: self.rejected[item] for item in touching if self.rejected[item]}
+        self.reported_files.update(touching)
         dominant = _most_common(intervals)
         sources, tally = np.unique(how.astype(str), return_counts=True)
         if self.conflicts.get(day):
@@ -1143,8 +1579,19 @@ class _Assembler:
                 "%s: %d telegram(s) share a time stamp with a different spectrum; the first read was kept",
                 _day_label(day), self.conflicts[day],
             )
+        if status_conflicts:
+            LOGGER.warning(
+                "%s: %d duplicate telegram(s) have conflicting sensor statuses; the highest readable status was used",
+                _day_label(day), status_conflicts,
+            )
+        self.unusable_total += unusable
+        self.invalid_header_total += invalid_headers
+        self.invalid_visibility_total += invalid_visibility
         parms.attrs.update(
-            telegrams=int(centre.size),
+            telegrams=int(centre.size) - unusable,
+            unusable_status_telegrams=unusable,
+            conflicting_sensor_status_telegrams=status_conflicts,
+            max_sensor_status=self.max_sensor_status,
             duplicate_telegrams=int(self.duplicates.get(day, 0)),
             conflicting_telegrams=int(self.conflicts.get(day, 0)),
             rejected_lines=int(sum(by_file.values())),
@@ -1152,6 +1599,8 @@ class _Assembler:
             telegram_interval_s=(int(dominant) if dominant is not None and float(dominant).is_integer() else dominant),
             telegram_interval_source=str(sources[int(np.argmax(tally))]),
             time_binning=self.time_binning,
+            received_minute_start=first_received.isoformat(),
+            received_minute_end=last_received.isoformat(),
             source_files=", ".join(self.labels[item] for item in used),
             parsivel_classes=self.classes.name,
             fall_speed_method=self.fall_speed,
@@ -1159,9 +1608,18 @@ class _Assembler:
             velocity_filter=str(self.classes.settings.get("velocity_filter", "table")),
             max_diameter_mm=str(self.classes.settings.get("max_diameter_mm", "table")),
         )
+        if self.synop_unknown_drop_threshold is not None:
+            parms.attrs["synop_unknown_drop_threshold"] = self.synop_unknown_drop_threshold
+        if self.include_header:
+            parms.attrs["invalid_header_telegrams"] = invalid_headers
+            parms.attrs["invalid_visibility_telegrams"] = invalid_visibility
         frames = (parms, psd, moment_frame)
         if self.include_spectrum:
             frames = (*frames, spectrum_dataarray(index, grid, self.classes, telegrams))
+        if self.include_header:
+            if not self.include_spectrum:
+                frames = (*frames, None)
+            frames = (*frames, header_dataframe(packet_keys, headers))
         return frames
 
     def report(self) -> None:
@@ -1174,6 +1632,32 @@ class _Assembler:
             LOGGER.warning(
                 "%d telegram(s) arrived after their day had been produced and were not used", self.late
             )
+        if self.unusable_total:
+            LOGGER.warning(
+                "%d telegram(s) reported a sensor status above max_sensor_status=%d (OTT: 2 = laser glass "
+                "dirty or partly covered, no usable measurement; 3 = laser damaged) and were left out of "
+                "the products; pass max_sensor_status=3 to use them", self.unusable_total, self.max_sensor_status,
+            )
+        if self.invalid_header_total:
+            LOGGER.warning(
+                "%d telegram(s) had a NASA APU/PIERS header that could not be decoded; their spectra were "
+                "retained where usable and their header values are missing", self.invalid_header_total,
+            )
+        if self.invalid_visibility_total:
+            LOGGER.warning(
+                "%d telegram(s) reported visibility outside 0..20000 m; visibility is missing "
+                "and other decoded fields were retained", self.invalid_visibility_total,
+            )
+        unreported = {
+            label: count for item, (label, count) in enumerate(zip(self.labels, self.rejected))
+            if count and item not in self.reported_files
+        }
+        if unreported:
+            LOGGER.warning(
+                "%d line(s) that were not complete telegrams are in no product's rejected_lines, because "
+                "their files added nothing to a day that was produced: %s", sum(unreported.values()),
+                "; ".join(f"{label}={count}" for label, count in unreported.items()),
+            )
         if self.layout_fields:
             fields, counts = np.unique(np.asarray(self.layout_fields), return_counts=True)
             seen = ", ".join(f"{count} with {field_count} fields" for field_count, count in zip(fields, counts))
@@ -1182,6 +1666,166 @@ class _Assembler:
                 "(%s); set spectrum_offset (or strict_fields=False) if the logger layout differs",
                 self.spectrum_offset, seen,
             )
+
+
+_HEADER_FIELDS = tuple(item.name for item in _dataclass_fields(NASAApuTelegramHeader) if not item.name.startswith("_"))
+_HEADER_VALUES = operator.attrgetter(*_HEADER_FIELDS)
+_HEADER_NUMBERS = operator.attrgetter(*_HEADER_FIELDS[1:])  # every field but the station
+_SYNOP_DESCRIPTIONS = {
+    table: [interpret_synop_code(code, table) for code in range(100)] for table in (4680, 4677)
+}
+
+
+def _synop_description(code: int, table: int) -> str:
+    return _SYNOP_DESCRIPTIONS[table][code] if 0 <= code < 100 else interpret_synop_code(code, table)
+
+
+def header_dataframe(packet_keys, headers) -> pd.DataFrame:
+    """Return one decoded NASA-modified header row per telegram whose header decoded.
+
+    ``headers`` entries of None (a header that did not decode) have no row.
+    """
+    keys = np.asarray(packet_keys).tolist()
+    pairs = [(key, header) for key, header in zip(keys, headers) if header is not None]
+    frame = pd.DataFrame.from_records(
+        [_HEADER_VALUES(header) for _, header in pairs], columns=list(_HEADER_FIELDS),
+    )
+    frame["synop_wawa_4680_description"] = [_synop_description(header.synop_wawa_4680, 4680) for _, header in pairs]
+    frame["synop_ww_4677_description"] = [_synop_description(header.synop_ww_4677, 4677) for _, header in pairs]
+    frame.index = pd.to_datetime([key for key, _ in pairs], unit="s")
+    frame.index.name = "packet_time"
+    return frame
+
+
+def _phase_bits(codes: np.ndarray, table: int) -> np.ndarray:
+    codes = codes.astype(np.int64)
+    if codes.size and (codes.min() < 0 or codes.max() > 99):
+        return np.fromiter(
+            (_PHASE_BIT[_synop_phase(code, table)] for code in codes.tolist()), dtype=np.int64, count=codes.size
+        )
+    return _SYNOP_PHASE_BITS[table][codes]
+
+
+def _classify_phase_bits(wawa: np.ndarray, ww: np.ndarray) -> np.ndarray:
+    """:func:`combined_synop_precipitation_type` for OR-ed phase bits of each minute."""
+    none, liquid = _PHASE_BIT["no_precip"], _PHASE_BIT["liquid"]
+    snow, hail = _PHASE_BIT["snow"], _PHASE_BIT["hail"]
+    both = wawa | ww
+    evidence = both & ~none
+    kinds = np.full(both.shape, "Mixed", dtype=object)
+    kinds[both == none] = "No Precip"
+    kinds[(evidence != 0) & ((evidence & ~liquid) == 0)] = "Liquid"
+    kinds[(evidence == snow) & ((wawa & snow) != 0) & ((ww & snow) != 0)] = "Snow"
+    kinds[(evidence == hail) & ((wawa & hail) != 0) & ((ww & hail) != 0)] = "Hail"
+    return kinds
+
+
+def minute_header_dataframe(minute, bounds, headers, intervals, *, unknown_drop_threshold=None,
+                            usable=None, packet_status=None) -> pd.DataFrame:
+    """Aggregate decoded NASA-modified headers onto the 1440-row minute grid.
+
+    Weight packet rain intensity and linear reflectivity by sampled duration.
+    Sensor temperature and visibility are averaged over packet observations.
+    ``minute`` holds each telegram's minute of the day, sorted, and
+    ``bounds`` the start of each minute's run plus the total count.
+
+    Reflectivity is averaged as linear Z with a no-echo packet (-9.99 dBZ)
+    counted as Z = 0; a minute without echo is -9.99. The sensor status is
+    the minute's highest packet status (0-3).
+
+    When ``unknown_drop_threshold`` is set, an otherwise ``No Precip`` minute
+    becomes ``Unknown`` when the sum of the usable decoded packet particle
+    counts is greater than the threshold.
+
+    ``headers`` entries may be None (a header that did not decode). Telegrams
+    with ``usable`` False (left out for their sensor status) count in the
+    minute's status but add nothing else. ``packet_status`` may also provide
+    readable statuses for packets whose other header fields did not decode.
+    A minute without a usable decoded header has missing measurement values.
+    """
+    rows = {
+        "Header Station ID": np.full(MINUTES_PER_DAY, "", dtype=object),
+        "Header Sensor Status": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Sensor Temperature": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Particle Count": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Precipitation Rate": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Radar Reflectivity": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Visibility": np.full(MINUTES_PER_DAY, np.nan),
+        "Header Precipitation Type": np.full(MINUTES_PER_DAY, "", dtype=object),
+        "Header Precipitation ID": np.full(
+            MINUTES_PER_DAY, MISSING_PRECIPITATION_TYPE_ID, dtype=np.int16
+        ),
+    }
+    present = [position for position, header in enumerate(headers) if header is not None]
+    station_ids = {headers[position].station_id for position in present}
+    if len(station_ids) > 1:
+        raise ValueError(
+            "NASA-modified Parsivel station identifier must be the same in every packet; "
+            f"found {sorted(station_ids)}"
+        )
+    minute = np.asarray(minute, dtype=np.int64)
+    starts = np.asarray(bounds, dtype=np.int64)[:-1]
+    if packet_status is None:
+        packet_status = np.array([header.sensor_status if header is not None else np.nan for header in headers])
+    if starts.size:
+        rows["Header Sensor Status"][minute[starts]] = np.fmax.reduceat(np.asarray(packet_status), starts)
+    if present:
+        count = len(headers)
+        valid = np.zeros(count, dtype=bool)
+        valid[present] = True
+        values = np.zeros((count, len(_HEADER_FIELDS) - 1), dtype=np.float64)
+        values[present] = [_HEADER_NUMBERS(headers[position]) for position in present]
+        _, temperature, particles, rain, dbz, visibility, wawa, ww = values.T
+        use = valid if usable is None else valid & np.asarray(usable, dtype=bool)
+        weights = np.where(use, np.asarray(intervals, dtype=np.float64), 0.0)
+        seen = np.add.reduceat(valid.astype(np.int64), starts) > 0
+        used_count = np.add.reduceat(use.astype(np.int64), starts)
+        used = used_count > 0
+        rows["Header Station ID"][minute[starts[seen]]] = headers[present[0]].station_id
+        target = minute[starts[used]]
+        if target.size:
+            def total(column):
+                return np.add.reduceat(np.where(use, column, 0.0), starts)[used]
+
+            count_used = used_count[used]
+            particle_sum = total(particles)
+            weight_sum = np.add.reduceat(weights, starts)[used]
+            rows["Header Sensor Temperature"][target] = total(temperature) / count_used
+            rows["Header Particle Count"][target] = particle_sum
+            rows["Header Precipitation Rate"][target] = np.add.reduceat(rain * weights, starts)[used] / weight_sum
+            # Average Z, not dBZ, over the sampled time; a no-echo packet is Z = 0, so it
+            # dilutes the minute's echo instead of adding 0.1 mm6 m-3. A minute without
+            # echo keeps the instrument's -9.99.
+            no_echo = np.zeros(count, dtype=bool)
+            for position in present:
+                decoded = headers[position]
+                no_echo[position] = decoded._no_echo if decoded._no_echo is not None else (
+                    decoded.radar_reflectivity_dbz in (NO_ECHO_DBZ, -9.999)
+                )
+            linear = np.where(no_echo, 0.0, 10.0 ** (dbz / 10.0))
+            linear_z = np.add.reduceat(linear * weights, starts)[used] / weight_sum
+            with np.errstate(divide="ignore"):
+                rows["Header Radar Reflectivity"][target] = np.where(
+                    linear_z > 0, 10.0 * np.log10(linear_z), NO_ECHO_DBZ
+                )
+            known_visibility = use & np.isfinite(visibility)
+            visibility_count = np.add.reduceat(known_visibility.astype(np.int64), starts)[used]
+            visibility_sum = np.add.reduceat(np.where(known_visibility, visibility, 0.0), starts)[used]
+            rows["Header Visibility"][target] = np.divide(
+                visibility_sum, visibility_count, out=np.full(target.size, np.nan),
+                where=visibility_count > 0,
+            )
+            kinds = _classify_phase_bits(
+                np.bitwise_or.reduceat(np.where(use, _phase_bits(wawa, 4680), 0), starts)[used],
+                np.bitwise_or.reduceat(np.where(use, _phase_bits(ww, 4677), 0), starts)[used],
+            )
+            if unknown_drop_threshold is not None:
+                kinds[(kinds == "No Precip") & (particle_sum > unknown_drop_threshold)] = "Unknown"
+            rows["Header Precipitation Type"][target] = kinds
+            rows["Header Precipitation ID"][target] = [PRECIPITATION_TYPE_IDS[kind] for kind in kinds]
+    frame = pd.DataFrame(rows)
+    frame.index.name = "time"
+    return frame
 
 
 # ---------------------------------------------------------------------------
@@ -1352,6 +1996,9 @@ def iter_days(
     telegram_interval_s: float | None = None,
     full_day: bool = True,
     include_spectrum: bool = False,
+    include_header: bool = False,
+    synop_unknown_drop_threshold: int | None = None,
+    max_sensor_status: int | None = DEFAULT_MAX_SENSOR_STATUS,
     spectrum_offset: int = SPECTRUM_OFFSET,
     strict_fields: bool = True,
     time_binning: str = "centre",
@@ -1361,7 +2008,30 @@ def iter_days(
     """Yield ``(YYYY-MM-DD, frames)`` in date order.
 
     ``frames`` is ``(parameters, psd, moments)`` -- plus a raw-count
-    ``xarray.DataArray`` when ``include_spectrum=True``. Every source is
+    ``xarray.DataArray`` when ``include_spectrum=True`` and a native-cadence
+    NASA-modified APU/PIERS header DataFrame when ``include_header=True``. The header values
+    are also aggregated onto the one-minute parameter frame. A telegram whose
+    header does not decode keeps its spectrum; only its header values are
+    missing (counted in the ``invalid_header_telegrams`` attribute).
+    ``synop_unknown_drop_threshold=N`` changes an otherwise ``No Precip``
+    minute to ``Unknown`` when the sum of the usable decoded packet-reported
+    particle counts is greater than N; the default ``None`` disables this rule.
+
+    ``instrument``, when it is an APU or PIERS identifier (the readers pass the
+    one the files are named for), is compared with the station in the first
+    decoded NASA header, and a mismatch is logged as a warning; packets naming
+    a second station are an error.
+
+    ``max_sensor_status`` (default 1) leaves out of every product the NASA
+    APU/PIERS telegrams whose header sensor status is higher: OTT status 2
+    (laser glass dirty or partly covered) and 3 (laser damaged) mean that no
+    usable measurement was possible. Such a minute is missing, not dry; the
+    ``unusable_status_telegrams`` attribute counts them and the per-packet
+    header table still lists those whose headers decode. The same filter
+    applies to legacy three-field NASA APU telegrams (``spectrum_offset=3``).
+    Matching copies use the highest readable status for filtering and output.
+    ``max_sensor_status=3`` (or None) uses every telegram, as 0.70.0 did.
+    Telegrams without a readable NASA status are always used. Every source is
     first scanned for its earliest and latest telegram stamp; sources are
     then decoded in that order and a day is produced once no unread source
     can hold a telegram for it, so files may be named anything and only the
@@ -1376,7 +2046,6 @@ def iter_days(
     rejects telegrams whose field count is not ``spectrum_offset + 1024``
     (plus an optional trailing comma).
     """
-    del instrument
     if temp_root is not None:
         warnings.warn(
             "temp_root is ignored: Parsivel inputs are read in memory and no scratch files are written",
@@ -1391,6 +2060,31 @@ def iter_days(
     binning = "centre" if binning == "center" else binning
     if telegram_interval_s is not None and not 0 < float(telegram_interval_s) <= _MAX_INTERVAL_S:
         raise ValueError(f"telegram_interval_s must be between 0 and {_MAX_INTERVAL_S} s")
+    if synop_unknown_drop_threshold is not None:
+        if isinstance(synop_unknown_drop_threshold, (bool, np.bool_)):
+            raise ValueError("synop_unknown_drop_threshold must be a non-negative integer or None")
+        try:
+            threshold = int(synop_unknown_drop_threshold)
+            numeric_threshold = float(synop_unknown_drop_threshold)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(
+                "synop_unknown_drop_threshold must be a non-negative integer or None"
+            ) from exc
+        if threshold < 0 or numeric_threshold != threshold:
+            raise ValueError("synop_unknown_drop_threshold must be a non-negative integer or None")
+        if not include_header:
+            raise ValueError("synop_unknown_drop_threshold requires include_header=True")
+        synop_unknown_drop_threshold = threshold
+    if max_sensor_status is None:
+        max_sensor_status = _HIGHEST_SENSOR_STATUS
+    if (
+        isinstance(max_sensor_status, (bool, np.bool_))
+        or not isinstance(max_sensor_status, (int, np.integer))
+        or not 0 <= int(max_sensor_status) <= _HIGHEST_SENSOR_STATUS
+    ):
+        raise ValueError("max_sensor_status must be an integer from 0 to 3, or None to use every telegram")
+    if include_header and int(spectrum_offset) != SPECTRUM_OFFSET:
+        raise ValueError("include_header=True requires spectrum_offset=9 (the NASA APU/PIERS layout)")
     selected = get_parsivel_classes(
         classes, velocity_filter=velocity_filter, max_diameter_mm=max_diameter_mm, table_dir=table_dir
     )
@@ -1398,8 +2092,11 @@ def iter_days(
     latest = _latest_stamp()
     assembler = _Assembler(
         selected, fall_speed=method, telegram_interval_s=telegram_interval_s, full_day=full_day,
-        include_spectrum=include_spectrum, spectrum_offset=spectrum_offset, strict_fields=strict_fields,
+        include_spectrum=include_spectrum, include_header=include_header,
+        synop_unknown_drop_threshold=synop_unknown_drop_threshold,
+        spectrum_offset=spectrum_offset, strict_fields=strict_fields,
         time_binning=binning, first_day=first_day, last_day=last_day, latest=latest,
+        max_sensor_status=int(max_sensor_status), expected_station=instrument,
     )
     sources: list[_Source] = []
     for path, in_directory in _iter_paths(input_path):
@@ -1568,17 +2265,25 @@ def concatenate_files(paths, instrument, year, month, day, temp_root=None):
 
 
 __all__ = [
+    "NASAApuTelegramHeader",
     "ParsivelClasses",
     "PARAMETER_COLUMNS",
+    "PRECIPITATION_TYPE_IDS",
+    "MISSING_PRECIPITATION_TYPE_ID",
     "classes_from_tables",
     "discover_input_dates",
     "filename_stamp",
     "get_integral_parameters",
     "get_parsivel_classes",
     "integral_parameters",
+    "combined_synop_precipitation_type",
+    "interpret_synop_code",
     "iter_days",
     "load_tables",
     "parse_telegram_line",
+    "parse_nasa_apu_header",
+    "SYNOP_WAWA_4680",
+    "SYNOP_WW_4677",
     "process_input",
     "run",
     "telegram_intervals",

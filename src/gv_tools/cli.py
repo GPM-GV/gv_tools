@@ -25,19 +25,20 @@ def build_parser():
 def main(argv=None):
     """Run the dependency-report command and return a process status code."""
     args = build_parser().parse_args(argv)
-    from .environment import dependency_report
+    from .environment import DEPENDENCY_UPPER_EXCLUSIVE, dependency_report
 
     groups = ("required", "netcdf", *args.include)
     print(f"Python: {sys.version.split()[0]}")
     print(f"Platform: {platform.platform()}")
     missing = []
     for item in dependency_report(groups):
-        status = "OK" if item["compatible"] else (
-            "OLD" if item["available"] else "MISSING"
-        )
+        status = "OK" if item["compatible"] else ("UNSUPPORTED" if item["available"] else "MISSING")
+        limits = f">={item['minimum']}"
+        if upper := DEPENDENCY_UPPER_EXCLUSIVE.get(item["package"]):
+            limits += f",<{upper}"
         print(
-            f"{status:7} {item['package']:<18} installed={item['installed']} "
-            f"minimum={item['minimum']} ({item['group']})"
+            f"{status:12} {item['package']:<18} installed={item['installed']} "
+            f"required={limits} ({item['group']})"
         )
         if not item["compatible"]:
             missing.append(item["package"])

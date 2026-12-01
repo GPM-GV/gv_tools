@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gv_tools"
-version = "0.65.0"
+version = "0.71.0"
 description = "Compact readers and plotting helpers for NASA GPM Ground Validation instruments"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "numpy>=1.24,<2.5",
   "pandas>=2.0",
+  "python-dateutil>=2.9,<3",
   "xarray>=2023.1",
 ]
 
@@ -19,7 +20,7 @@ radar = ["arm-pyart>=2.1", "xradar>=0.10", "cartopy>=0.22"]
 netcdf = ["h5netcdf>=1.8", "h5py>=3.10", "scipy>=1.10"]
 test = ["pytest>=7"]
 plot = ["matplotlib>=3.7"]
-notebook = ["jupyterlab>=4", "ipykernel>=6", "matplotlib>=3.7"]
+notebook = ["jupyterlab>=4", "ipykernel>=6", "matplotlib>=3.7", "nbconvert>=7"]
 sounding = ["matplotlib>=3.7", "metpy>=1.6", "cfgrib>=0.9.10", "eccodes>=2.32"]
 docs = ["sphinx>=7", "pydata-sphinx-theme>=0.15", "myst-parser>=2"]
 all = [
@@ -35,6 +36,7 @@ all = [
   "eccodes>=2.32",
   "jupyterlab>=4",
   "ipykernel>=6",
+  "nbconvert>=7",
 ]
 
 [project.scripts]

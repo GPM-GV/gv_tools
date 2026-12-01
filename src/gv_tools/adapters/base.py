@@ -33,7 +33,12 @@ class InstrumentAdapter(ABC):
         """Read and normalize products keyed by YYYY-MM-DD."""
 
 
-_UTC_NAMES = {"utc", "etc/utc", "gmt", "etc/gmt", "z", "zulu"}
+# UTC and the IANA zones that are links to it (zero offset, no daylight saving).
+_UTC_NAMES = {
+    "utc", "etc/utc", "gmt", "etc/gmt", "z", "zulu", "etc/zulu", "uct", "etc/uct",
+    "universal", "etc/universal", "greenwich", "etc/greenwich", "gmt0", "etc/gmt0",
+    "gmt+0", "etc/gmt+0", "gmt-0", "etc/gmt-0",
+}
 
 
 def localize_to_utc(times, timezone: str) -> tuple[pd.Series, int]:

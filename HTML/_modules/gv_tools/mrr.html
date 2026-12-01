@@ -7,7 +7,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>gv_tools.mrr &#8212; GV Tools 0.65.0 documentation</title>
+    <title>gv_tools.mrr &#8212; GV Tools 0.71.0 documentation</title>
   
   
   
@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="../../_static/documentation_options.js?v=dc8ea8b4"></script>
+    <script src="../../_static/documentation_options.js?v=e515a5bc"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/gv_tools/mrr';</script>
@@ -115,7 +115,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.65.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.71.0 documentation</p>
   
 </a></div>
     
@@ -130,15 +130,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -151,15 +144,22 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../mrr.html">
-    MRR2 and MRRPro ingest
+  <a class="nav-link nav-internal" href="../../userguide.html">
+    User guide
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="../../supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../parsivel.html">
+    Parsivel processing
   </a>
 </li>
 
@@ -171,6 +171,27 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../mrr.html">
+    MRR2 and MRRPro ingest
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../sounding.html">
+    Model soundings and Skew-T plots
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../notebooks.html">
     Notebooks
@@ -186,8 +207,8 @@
 
 
 <li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="../../supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link dropdown-item nav-internal" href="../../api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -287,15 +308,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../userguide.html">
-    User guide
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../parsivel.html">
-    Parsivel processing
+  <a class="nav-link nav-internal" href="../../installation.html">
+    Installation on macOS and Rocky Linux
   </a>
 </li>
 
@@ -308,6 +322,27 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../userguide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../supported-instruments.html">
+    Supported instruments and methods
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../parsivel.html">
+    Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../mrr.html">
     MRR2 and MRRPro ingest
   </a>
@@ -315,8 +350,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../api/index.html">
-    API Reference Manual
+  <a class="nav-link nav-internal" href="../../radar.html">
+    Scanning radar
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../sounding.html">
+    Model soundings and Skew-T plots
   </a>
 </li>
 
@@ -336,8 +378,8 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../supported-instruments.html">
-    Supported instruments and methods
+  <a class="nav-link nav-internal" href="../../api/index.html">
+    API Reference Manual
   </a>
 </li>
 
@@ -467,6 +509,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">glob</span><span class="w"> </span><span class="kn">import</span> <span class="n">glob</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <span class="n">BytesIO</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">zipfile</span><span class="w"> </span><span class="kn">import</span> <span class="n">BadZipFile</span><span class="p">,</span> <span class="n">ZipFile</span>
@@ -528,6 +571,13 @@
 <span class="p">)</span>
 <span class="n">_PIERS0030_LATITUDE</span> <span class="o">=</span> <span class="mf">27.713017</span>
 <span class="n">_PIERS0030_LONGITUDE</span> <span class="o">=</span> <span class="o">-</span><span class="mf">97.318275</span>
+<span class="c1"># TAMU-CC, TAMUCC (also joined to a date, as in MRRPro_TAMUCC20230822) or the</span>
+<span class="c1"># university's name, which is written with a hyphen or an en dash.</span>
+<span class="n">_TAMUCC_NAME</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+    <span class="sa">r</span><span class="s2">"(?&lt;![a-z])tamu[-\u2010-\u2014_ ]?cc(?![a-z])|"</span>
+    <span class="sa">r</span><span class="s2">"\btexas a\s*&amp;\s*m university\s*[-\u2010-\u2014, ]+\s*corpus christi\b"</span><span class="p">,</span>
+    <span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <span class="n">_H5NETCDF_MESSAGE</span> <span class="o">=</span> <span class="p">(</span>
@@ -666,14 +716,14 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_is_tamucc_product</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-    <span class="n">identity</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-        <span class="p">(</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">source</span><span class="p">),</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"location"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"site_id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
-        <span class="p">)</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
-    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">token</span> <span class="ow">in</span> <span class="n">identity</span> <span class="k">for</span> <span class="n">token</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"tamu-cc"</span><span class="p">,</span> <span class="s2">"tamucc"</span><span class="p">,</span> <span class="s2">"corpus christi"</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">"tamu-cc"</span><span class="p">,</span> <span class="s2">"tamucc"</span><span class="p">}</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parts</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">True</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"location"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"site_id"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)),</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">_TAMUCC_NAME</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">identity</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_set_scalar_geolocation</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -693,8 +743,11 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_normalize_postprocessed_metadata</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">source</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Identify the Williams retrieval method and normalize known site metadata."""</span>
     <span class="n">variables</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">variables</span><span class="p">)</span>
-    <span class="n">path_text</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">source</span><span class="p">)</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">_POSTPROCESSED_SPECTRAL_VARIABLES</span> <span class="o">&lt;=</span> <span class="n">variables</span> <span class="ow">or</span> <span class="s2">"_spc_"</span> <span class="ow">in</span> <span class="n">path_text</span><span class="p">:</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">_POSTPROCESSED_SPECTRAL_VARIABLES</span> <span class="o">&lt;=</span> <span class="n">variables</span>
+        <span class="ow">or</span> <span class="s2">"_spc_"</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span>
+        <span class="ow">or</span> <span class="s2">"nc_files_c01_spc"</span> <span class="ow">in</span> <span class="p">{</span><span class="n">part</span><span class="o">.</span><span class="n">casefold</span><span class="p">()</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">source</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parts</span><span class="p">}</span>
+    <span class="p">):</span>
         <span class="n">method_code</span> <span class="o">=</span> <span class="s2">"spc"</span>
         <span class="n">method_name</span> <span class="o">=</span> <span class="s2">"Spectral"</span>
         <span class="n">product</span> <span class="o">=</span> <span class="s2">"post_processed_spectra"</span>
@@ -728,14 +781,18 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_valid_geolocation</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="mf">90.0</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">)</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"latitude"</span> <span class="k">else</span> <span class="p">(</span><span class="o">-</span><span class="mf">180.0</span><span class="p">,</span> <span class="mf">360.0</span><span class="p">)</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span>
     <span class="k">if</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">dataset</span><span class="p">:</span>
-        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">dataset</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+        <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">dataset</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="p">((</span><span class="n">angles</span> <span class="o">&gt;=</span> <span class="n">lower</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">angles</span> <span class="o">&lt;=</span> <span class="n">upper</span><span class="p">))</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
             <span class="k">return</span> <span class="kc">True</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="n">name</span><span class="p">])))</span>
-    <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
-        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">return</span> <span class="kc">False</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_warn_missing_geolocation</span><span class="p">(</span><span class="n">dataset</span><span class="p">:</span> <span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -765,11 +822,33 @@
     <span class="n">decoded</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">values</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">datetime64</span><span class="p">(</span><span class="s2">"NaT"</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"datetime64[ms]"</span><span class="p">)</span>
     <span class="c1"># Round to milliseconds instead of truncating fractional seconds.</span>
     <span class="n">decoded</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">valid</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1000.0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ms]"</span><span class="p">)</span>
-    <span class="n">dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">dims</span><span class="p">,</span> <span class="n">decoded</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)))</span>
-    <span class="n">dataset</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">"time"</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+    <span class="n">decoded_dataset</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">assign_coords</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">dims</span><span class="p">,</span> <span class="n">decoded</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"datetime64[ns]"</span><span class="p">)))</span>
+    <span class="n">decoded_dataset</span><span class="o">.</span><span class="n">set_close</span><span class="p">(</span><span class="n">dataset</span><span class="o">.</span><span class="n">close</span><span class="p">)</span>
+    <span class="n">decoded_dataset</span><span class="o">.</span><span class="n">coords</span><span class="p">[</span><span class="s2">"time"</span><span class="p">]</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
         <span class="n">standard_name</span><span class="o">=</span><span class="s2">"time"</span><span class="p">,</span> <span class="n">long_name</span><span class="o">=</span><span class="s2">"Time (UTC)"</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="s2">"UTC"</span>
     <span class="p">)</span>
-    <span class="k">return</span> <span class="n">dataset</span>
+    <span class="k">return</span> <span class="n">decoded_dataset</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_doppler_velocity_axes</span><span class="p">(</span><span class="n">datasets</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">xr</span><span class="o">.</span><span class="n">Dataset</span><span class="p">],</span> <span class="n">sources</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Reject Doppler axes that could be lost during concatenation."""</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"spectrum_Doppler_velocity"</span>
+    <span class="n">reference</span> <span class="o">=</span> <span class="n">datasets</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">variables</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">dataset</span><span class="p">,</span> <span class="n">source</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">datasets</span><span class="p">[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">sources</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">variables</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">axis</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">reference</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="c1"># A time-dependent axis is concatenated alongside each spectrum.</span>
+        <span class="k">if</span> <span class="p">(</span>
+            <span class="n">axis</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="n">reference</span> <span class="ow">is</span> <span class="kc">None</span>
+            <span class="ow">or</span> <span class="n">axis</span><span class="o">.</span><span class="n">dims</span> <span class="o">!=</span> <span class="n">reference</span><span class="o">.</span><span class="n">dims</span>
+            <span class="ow">or</span> <span class="n">axis</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"units"</span><span class="p">)</span> <span class="o">!=</span> <span class="n">reference</span><span class="o">.</span><span class="n">attrs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"units"</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="p">(</span><span class="s2">"time"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">axis</span><span class="o">.</span><span class="n">dims</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">axis</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">reference</span><span class="p">))</span>
+        <span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"MRR inputs contain incompatible </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> axes: </span><span class="si">{</span><span class="n">sources</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">source</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
 
 
 <div class="viewcode-block" id="read_mrr">
@@ -781,7 +860,8 @@
 
 <span class="sd">    ``file`` may be a NetCDF/ZIP file, a directory of ``*.nc`` files, a glob,</span>
 <span class="sd">    or a sequence of files. Multiple files are loaded and concatenated in</span>
-<span class="sd">    chronological order along ``time``. Options are forwarded to</span>
+<span class="sd">    chronological order along ``time``. Post-processed spectra must have</span>
+<span class="sd">    compatible Doppler velocity axes. Options are forwarded to</span>
 <span class="sd">    :func:`xarray.open_dataset`.</span>
 <span class="sd">    MRR2's non-CF Unix timestamp is converted to ``datetime64[ns]`` in UTC;</span>
 <span class="sd">    MRRPro's CF time coordinate is decoded by xarray. The detected instrument</span>
@@ -814,12 +894,14 @@
                 <span class="s2">"MRR inputs contain mixed post-processing methods: "</span>
                 <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="n">methods</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
+        <span class="n">_check_doppler_velocity_axes</span><span class="p">(</span><span class="n">datasets</span><span class="p">,</span> <span class="n">sources</span><span class="p">)</span>
         <span class="n">combined</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
             <span class="n">datasets</span><span class="p">,</span>
             <span class="n">dim</span><span class="o">=</span><span class="s2">"time"</span><span class="p">,</span>
             <span class="n">data_vars</span><span class="o">=</span><span class="s2">"minimal"</span><span class="p">,</span>
             <span class="n">coords</span><span class="o">=</span><span class="s2">"minimal"</span><span class="p">,</span>
             <span class="n">compat</span><span class="o">=</span><span class="s2">"override"</span><span class="p">,</span>
+            <span class="n">join</span><span class="o">=</span><span class="s2">"exact"</span><span class="p">,</span>
             <span class="n">combine_attrs</span><span class="o">=</span><span class="s2">"override"</span><span class="p">,</span>
         <span class="p">)</span><span class="o">.</span><span class="n">sortby</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)</span>
         <span class="n">time_index</span> <span class="o">=</span> <span class="n">combined</span><span class="o">.</span><span class="n">indexes</span><span class="p">[</span><span class="s2">"time"</span><span class="p">]</span>
@@ -867,30 +949,6 @@
 <script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67"></script>
 
   <footer class="bd-footer">
-<div class="bd-footer__inner bd-page-width">
-  
-  
-  
-    <div class="footer-items__end">
-      
-        <div class="footer-item">
-
-  <p class="sphinx-version">
-    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
-    <br/>
-  </p>
-</div>
-      
-        <div class="footer-item">
-<p class="theme-version">
-  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.21.0.
-</p></div>
-      
-    </div>
-  
-</div>
-
   </footer>
   </body>
 </html>

@@ -59,6 +59,25 @@ def _optional_variable(dataset: Any, *names: str):
     return None
 
 
+def _relative_humidity_fraction(variable) -> np.ndarray:
+    values = np.asarray(variable, dtype=float)
+    units = str(variable.attrs.get("GRIB_units", variable.attrs.get("units", ""))).strip().lower()
+    if units in {"%", "percent", "percentage"} or (not units and variable.name in {"r", "r2"}):
+        return values / 100.0
+    if units in {"1", "dimensionless", "fraction", "0-1"}:
+        return values
+    raise ValueError(f"unsupported relative-humidity units for {variable.name!r}: {units!r}")
+
+
+def _geopotential_height(dataset) -> np.ndarray:
+    variable = _variable(dataset, "gh", "geopotential_height", "z", "geopotential")
+    values = np.asarray(variable, dtype=float)
+    if variable.name in {"z", "geopotential"}:
+        # Geopotential height is geopotential (m² s⁻²) divided by standard gravity.
+        values = values / 9.80665
+    return values
+
+
 def lambert_rotation_angle(longitude, lov_deg, latin1_deg, latin2_deg) -> np.ndarray:
     """Angle (radians) between grid north and true north on a Lambert conformal grid.
 
@@ -166,7 +185,7 @@ def _surface_state(source: Path, latitude, longitude) -> dict:
             level_type = next(
                 (str(dataset[name].attrs.get("GRIB_typeOfLevel", "")) for name in dataset.data_vars), ""
             )
-            point = _nearest_point(dataset, latitude, longitude).squeeze(drop=True)
+            point = _nearest_point(dataset, latitude, longitude).squeeze(drop=False)
             if level_type == "surface":
                 for key, names in (("pressure_pa", ("sp", "pres")), ("height_m", ("orog", "gh", "hgt"))):
                     variable = _optional_variable(point, *names)
@@ -180,7 +199,10 @@ def _surface_state(source: Path, latitude, longitude) -> dict:
                 ):
                     variable = _optional_variable(point, *names)
                     if variable is not None and variable.ndim == 0:
-                        state[key] = float(variable)
+                        state[key] = (
+                            float(_relative_humidity_fraction(variable))
+                            if key == "relative_humidity" else float(variable)
+                        )
                         if key == "u_wind":
                             longitude_value = float(np.asarray(point.coords.get("longitude", longitude)))
                             if longitude_value > 180:
@@ -214,12 +236,14 @@ def load_model_profile(
     """
 
     xr, dewpoint_from_relative_humidity, units = _optional_imports()
+    if (latitude is None) != (longitude is None):
+        raise ValueError("latitude and longitude must be supplied together")
     if below_ground not in {"drop", "keep"}:
         raise ValueError("below_ground must be 'drop' or 'keep'")
     source = Path(path).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(f"sounding file does not exist: {source}")
-    dataset = xr.open_dataset(
+    original = xr.open_dataset(
         source,
         engine="cfgrib",
         backend_kwargs={
@@ -229,8 +253,7 @@ def load_model_profile(
         },
     )
     try:
-        dataset = _nearest_point(dataset, latitude, longitude)
-        dataset = dataset.squeeze(drop=True)
+        dataset = _nearest_point(original, latitude, longitude).squeeze(drop=False)
 
         pressure_coord = next(
             (name for name in ("isobaricInhPa", "pressure") if name in dataset.coords),
@@ -238,12 +261,17 @@ def load_model_profile(
         )
         if pressure_coord is None:
             raise ValueError("GRIB2 profile has no isobaric pressure coordinate")
-        pressure = np.asarray(dataset[pressure_coord], dtype=float)
-        temperature_k = np.asarray(_variable(dataset, "t", "temperature"), dtype=float)
+        pressure = np.atleast_1d(np.asarray(dataset[pressure_coord], dtype=float))
+        if pressure.size < 3:
+            raise ValueError("fewer than three complete pressure levels were found")
+        temperature_variable = _variable(dataset, "t", "temperature")
+        if temperature_variable.ndim > 1:
+            raise ValueError("GRIB2 file contains multiple profiles; supply latitude and longitude for a single model cycle")
+        temperature_k = np.asarray(temperature_variable, dtype=float)
         u_variable = _variable(dataset, "u", "u_component_of_wind")
         u_wind = np.asarray(u_variable, dtype=float)
         v_wind = np.asarray(_variable(dataset, "v", "v_component_of_wind"), dtype=float)
-        height = np.asarray(_variable(dataset, "gh", "z", "geopotential_height"), dtype=float)
+        height = _geopotential_height(dataset)
         temperature = (temperature_k * units.kelvin).to("degC")
         specific = _optional_variable(dataset, "q", "specific_humidity")
         if specific is not None and np.isfinite(np.asarray(specific, dtype=float)).sum() >= 3:
@@ -255,9 +283,7 @@ def load_model_profile(
             ).to("degC")
             humidity_source = "specific_humidity"
         else:
-            relative_humidity = np.asarray(_variable(dataset, "r", "relative_humidity"), dtype=float)
-            if np.nanmax(relative_humidity) > 1.5:
-                relative_humidity = relative_humidity / 100.0
+            relative_humidity = _relative_humidity_fraction(_variable(dataset, "r", "relative_humidity"))
             relative_humidity = np.clip(relative_humidity, 1e-4, 1.0)
             dewpoint_c = dewpoint_from_relative_humidity(
                 temperature, relative_humidity * units.dimensionless
@@ -279,7 +305,7 @@ def load_model_profile(
         prefix = source.name.split("_", 1)[0]
         model_name = prefix.upper() if prefix.lower() in {"rap", "hrrr", "gfs", "nam"} else "Model"
     finally:
-        dataset.close()
+        original.close()
 
     arrays = [pressure, temperature.magnitude, dewpoint_c.magnitude, u_wind, v_wind, height]
     good = np.logical_and.reduce([np.isfinite(values) for values in arrays])
@@ -333,7 +359,6 @@ def _surface_row(surface: dict, units):
         dew = dewpoint(vapor_pressure(pressure * units.hPa, mixing_ratio_from_specific_humidity(q))).to("degC")
     elif "relative_humidity" in surface:
         rh = surface["relative_humidity"]
-        rh = rh / 100.0 if rh > 1.5 else rh
         dew = dewpoint_from_relative_humidity(temperature, min(max(rh, 1e-4), 1.0) * units.dimensionless).to("degC")
     else:
         return None
@@ -355,7 +380,7 @@ def plot_skewt(
     hodograph: bool = True,
     dpi: int = 200,
 ):
-    """Plot a polished Skew-T/log-P diagram and optionally save it.
+    """Plot a Skew-T/log-P diagram and save it to the specified filename.
 
     Temperature and dew point, pressure-thinned wind barbs, reference
     adiabats/mixing-ratio lines, parcel ascent, CAPE/CIN shading, and an inset

@@ -17,6 +17,8 @@ notebooks/My_GV_Tools.ipynb
 .ipynb_checkpoints/
 .virtual_documents/
 docs/_build/
+HTML/.doctrees/
+executed-notebooks/
 release/
 tmp/
 *.whl

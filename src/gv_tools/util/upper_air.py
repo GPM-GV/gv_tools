@@ -3,23 +3,24 @@
 The downloaded GRIB2 files contain the fields normally needed to construct an
 upper-air sounding: height, temperature, relative and specific humidity, and the
 horizontal wind components on all available levels, plus pressure (for the
-surface pressure used to drop below-ground isobaric levels). Downloads use NOAA
-NCEP's NOMADS grib-filter service and do not require an API key.
+surface pressure used to drop below-ground isobaric levels). Configure an
+HTTPS base URL for a NOAA NOMADS-compatible GRIB filter to enable downloads.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 import time
 from typing import Callable, Iterable
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 
-NOMADS_BASE_URL = "https://nomads.ncep.noaa.gov/cgi-bin"
+_BASE_URL_ENV = "GV_TOOLS_SOUNDING_BASE_URL"
 _UTC = timezone.utc
 
 
@@ -127,13 +128,15 @@ def _model(name: str) -> tuple[str, _Model]:
 
 
 def _cycles(start: datetime, end: datetime, hours: Iterable[int]) -> list[datetime]:
-    start = _as_utc(start).replace(minute=0, second=0, microsecond=0)
-    end = _as_utc(end).replace(minute=0, second=0, microsecond=0)
+    start = _as_utc(start)
+    end = _as_utc(end)
     if end < start:
         raise ValueError("end must not precede start")
     allowed = set(hours)
     result: list[datetime] = []
-    cursor = start
+    cursor = start.replace(minute=0, second=0, microsecond=0)
+    if cursor < start:
+        cursor += timedelta(hours=1)
     while cursor <= end:
         if cursor.hour in allowed:
             result.append(cursor)
@@ -141,7 +144,23 @@ def _cycles(start: datetime, end: datetime, hours: Iterable[int]) -> list[dateti
     return result
 
 
-def _url(config: _Model, cycle: datetime, forecast_hour: int, latitude: float, longitude: float) -> str:
+def _base_url(value: str | None) -> str:
+    candidate = value if value is not None else os.environ.get(_BASE_URL_ENV, "")
+    if not candidate.strip():
+        raise ValueError(
+            f"set {_BASE_URL_ENV} or pass base_url for a NOAA NOMADS-compatible GRIB filter"
+        )
+    candidate = candidate.strip()
+    parsed = urlsplit(candidate)
+    if (
+        parsed.scheme != "https" or not parsed.hostname or parsed.username is not None
+        or parsed.query or parsed.fragment
+    ):
+        raise ValueError("base_url must be an HTTPS GRIB filter base URL without credentials, query, or fragment")
+    return candidate.rstrip("/")
+
+
+def _url(base_url: str, config: _Model, cycle: datetime, forecast_hour: int, latitude: float, longitude: float) -> str:
     width = config.half_width
     query: list[tuple[str, str]] = [
         ("file", config.filename(cycle, forecast_hour)),
@@ -154,7 +173,7 @@ def _url(config: _Model, cycle: datetime, forecast_hour: int, latitude: float, l
         ("bottomlat", f"{max(-90.0, latitude - width):.4f}"),
         ("dir", f"/{config.directory(cycle)}"),
     ]
-    return f"{NOMADS_BASE_URL}/{config.endpoint}?{urlencode(query)}"
+    return f"{base_url}/{config.endpoint}?{urlencode(query)}"
 
 
 def _fetch(url: str, timeout: float) -> bytes:
@@ -188,6 +207,7 @@ def download_model_soundings(
     longitude: float,
     *,
     model: str = "rap",
+    base_url: str | None = None,
     output_dir: str | Path = ".",
     latest: bool = False,
     when: datetime | None = None,
@@ -206,6 +226,10 @@ def download_model_soundings(
     ``start`` and ``end`` for an inclusive range. Naive datetimes are treated as
     UTC. Range requests include model cycles supported by the selected model;
     RAP and HRRR are hourly, while GFS and NAM use 00/06/12/18 UTC cycles.
+
+    Pass the HTTPS GRIB filter base URL as ``base_url`` or set the
+    ``GV_TOOLS_SOUNDING_BASE_URL`` environment variable. The URL must point
+    to the directory that contains the model-specific filter scripts.
 
     ``forecast_hour=0`` downloads analyses. A positive forecast hour downloads
     that lead from every selected initialization cycle. NOMADS normally keeps
@@ -239,6 +263,7 @@ def download_model_soundings(
         if not candidates:
             raise ValueError("the range does not contain a model cycle")
 
+    service_url = _base_url(base_url)
     destination = Path(output_dir).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
     downloaded: list[DownloadedSounding] = []
@@ -250,7 +275,7 @@ def download_model_soundings(
             f"{latitude:+08.3f}_{longitude:+09.3f}.grib2"
         )
         path = destination / filename
-        url = _url(config, cycle, forecast_hour, latitude, longitude)
+        url = _url(service_url, config, cycle, forecast_hour, latitude, longitude)
         if not path.exists() or overwrite:
             try:
                 payload = _fetch(url, timeout)

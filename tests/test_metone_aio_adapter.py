@@ -79,6 +79,16 @@ def test_metone_negative_values_are_kept(tmp_path):
     assert frame.air_temperature.tolist() == [1.2, -0.4, -5.6]
 
 
+def test_metone_rejects_bad_time_fields_without_losing_good_rows(tmp_path):
+    source = sample(tmp_path / "AIO_GAIL_202501.dat", HEADER + ROW
+                    + ROW.replace("02+2025.", "02+nan")
+                    + ROW.replace("03+0001.", "03+0002.5")
+                    + ROW.replace("04+0000.", "04-0060."))
+    adapter = MetOneAIOAdapter(metadata())
+    frame, rejected, _ = adapter._decode([source])
+    assert len(frame) == 1 and rejected == 3
+
+
 def test_metone_local_time_through_daylight_saving_change(tmp_path):
     header = "01+AIntM  02+.Year  03+..Day  04+.HrMn  05+.WSpd  06+.WDir  07+DirSD  08+.Temp  09+Humid  10+.Press  15+User2\n"
     row = "01+0001.  02+2025.  03+0306.  04+{hm}.  05+001.4  06+0070.  07+023.1  08+011.2  09+071.0  10+0993.2  15+23.71\n"

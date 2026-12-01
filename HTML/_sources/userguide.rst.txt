@@ -1,45 +1,56 @@
 User guide
 ==========
 
-Design boundary
----------------
+Reading and saving
+------------------
 
-GV Tools reads observations and creates figures. It does not choose data
-output locations, aggregate observations for analysis, generate reports, or
-publish results. Use pandas and xarray methods for those tasks.
+GV Tools decodes observations and provides instrument-specific processing and
+figures. Use the returned pandas or xarray object's methods for analysis and
+serialization. Supply the intended destination when saving data or figures.
 
 Input selection
 ---------------
 
-Public readers accept an absolute filename, an absolute directory, or an
-explicit sequence of absolute files/directories. Directories are searched
-recursively. A single call must contain files compatible with its reader.
-PIERS readers read consolidated ``*_daily`` products and packets together and
-keep each observation once (the daily value wins a tie).
+Surface-station, Parsivel, tipping-bucket, and scanning-radar readers accept
+an absolute file or directory path, or an explicit sequence of those paths.
+These readers search directories recursively. Select compatible inputs for
+each call. AIO and Parsivel readers identify instrument files by their naming
+conventions. MRR uses absolute file paths, a directory of NetCDF files, or an
+absolute glob. The 2DVD reader takes one plain or archived drop file.
+
+PIERS readers accept both consolidated ``*_daily`` products and individual
+packets. AIO readers prefer daily values at a duplicate observation time.
+The gauge reader drops exact duplicate records. The Parsivel reader reports
+duplicate and conflicting telegrams in its provenance.
 
 Missing versus dry
 ------------------
 
 Parsivel minutes without telegrams and tipping-bucket intervals inside a
-reporting gap are NaN. A zero always means the instrument was reporting and
-saw nothing. Use ``telegram_count`` (Parsivel) or the ``*_flag`` columns
-(tipping buckets) to select complete intervals.
+reporting gap have missing precipitation values. Zero filtered drops can
+occur in a sampled Parsivel minute. Use ``telegram_count`` and
+``sample_duration`` to assess coverage, and ``raw_drop_count`` to distinguish
+zero raw particle detections from zero retained drops. Use the tipping-bucket
+``*_flag`` columns to assess the observation intervals.
 
 .. code-block:: python
 
+   from pathlib import Path
+
    import gv_tools
 
-   frame = gv_tools.io.read_aio("/data/piers/PIERS0042")
+   inputs = Path("input").resolve()
+   frame = gv_tools.io.read_aio(inputs / "weather")
    dataset = gv_tools.io.read_mrr([
-       "/data/mrr/20261015_000000.nc",
-       "/data/mrr/20261015_010000.nc",
+       inputs / "mrr/20261015_000000.nc",
+       inputs / "mrr/20261015_010000.nc",
    ])
 
 One PIERS day directory can be supplied separately to each instrument reader:
 
 .. code-block:: python
 
-   day = "/Volumes/TBW/distro/PIERS_Gauges_Daily/PIERS0045/2026/10/11"
+   day = inputs / "piers/day"
    weather = gv_tools.io.read_aio(day)
    gauge = gv_tools.io.read_gauge(day)
    rain = gv_tools.io.read_tipping_bucket(day, tip_depth_mm=0.254)  # the gauge's gauge_tip
@@ -50,10 +61,10 @@ User-controlled data output
 
 .. code-block:: python
 
-   frame.to_csv("/chosen/output/aio.csv", index=False)
-   dataset.to_netcdf("/chosen/output/mrr.nc")
-
-GV Tools does not wrap these methods or invent filenames.
+   output = Path("output")
+   output.mkdir(exist_ok=True)
+   frame.to_csv(output / "aio.csv", index=False)
+   dataset.to_netcdf(output / "mrr.nc")
 
 User-controlled figures
 -----------------------
@@ -67,7 +78,7 @@ Matplotlib objects for further user customization.
    figure, axis = gv_tools.graph.plot_instrument_timeseries(
        frame,
        fields=["air_temperature", "relative_humidity"],
-       output="/Users/dwolff/Desktop/Work/GV_Tools/Output/PIERS0045-RMYoung_2026-10-11_weather.png",
+       output=output / "weather.png",
        colors={"air_temperature": "firebrick", "relative_humidity": "navy"},
        figsize=(14, 5),
        dpi=200,

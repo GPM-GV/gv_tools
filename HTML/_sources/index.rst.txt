@@ -1,28 +1,33 @@
 GV Tools
 ========
 
-GV Tools reads NASA GPM Ground Validation instrument data into pandas or
-xarray objects and saves user-directed figures. It does not select data-output
-paths or perform downstream scientific analyses.
+GV Tools reads NASA GPM Ground Validation instrument data into pandas,
+xarray, and Py-ART objects. It provides instrument quicklooks, Parsivel
+drop-size distributions and moments, tipping-bucket rainfall, scanning
+radar plots, and operational model profiles and Skew-T plots.
 
 .. code-block:: python
 
+   from pathlib import Path
+
    import gv_tools
 
-   files = ["/data/PIERS0042/PIERS0042_Parsivel_20260810_daily.zip"]
-   parsivel = gv_tools.io.read_parsivel(files)
+   parsivel = gv_tools.io.read_parsivel(Path("input/parsivel").resolve())
 
 .. toctree::
    :maxdepth: 2
 
-   userguide
-   parsivel
+   installation
    dependencies
+   userguide
+   supported-instruments
+   parsivel
    mrr
-   api/index
+   radar
+   sounding
    notebooks
    examples
-   supported-instruments
+   api/index
    architecture
    metadata
 

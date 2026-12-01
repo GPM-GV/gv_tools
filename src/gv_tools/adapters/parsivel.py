@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from .base import InstrumentAdapter
+from .base import InstrumentAdapter, _UTC_NAMES
 from ..metadata import InstrumentMetadata
 from ..products import validate_product
 from .. import __version__
@@ -33,14 +33,27 @@ PARAMETER_NAMES = {
     "Nw": ("normalized_intercept_parameter", "m-3 mm-1", "Normalized intercept parameter Nw = (4**4/6) M3**5/M4**4"),
     "V": ("mean_fall_speed", "m s-1", "Drop-count-weighted mean measured fall speed of the filtered drops"),
     "Raw Drops": ("raw_drop_count", "1", "Number of particles before the velocity-diameter filter"),
-    "Telegrams": ("telegram_count", "1", "Number of telegrams received in the minute"),
-    "Sample_Seconds": ("sample_duration", "s", "Sampled duration: telegram count x telegram interval"),
+    "Telegrams": ("telegram_count", "1", "Number of telegrams used in the minute"),
+    "Sample_Seconds": ("sample_duration", "s", "Total duration sampled by the minute's telegrams"),
+    "Header Station ID": ("header_station_id", "1", "One-minute NASA-modified Parsivel station identifier"),
+    "Header Sensor Status": ("header_sensor_status", "1", "Highest packet sensor status in the minute: 0 OK, 1 laser glass dirty but usable, 2 no usable measurement, 3 laser damaged"),
+    "Header Sensor Temperature": ("header_sensor_temperature", "degC", "Mean packet sensor housing temperature"),
+    "Header Particle Count": ("header_particle_count", "1", "Sum of packet-reported particle counts of the telegrams used"),
+    "Header Precipitation Rate": ("header_precipitation_rate", "mm h-1", "Duration-weighted mean packet-reported rain intensity"),
+    "Header Radar Reflectivity": ("header_radar_reflectivity", "dBZ", "Duration-weighted mean linear packet reflectivity (no echo, -9.99 dBZ, counted as Z = 0), converted to dBZ; -9.99 when no packet has an echo"),
+    "Header Visibility": ("header_visibility", "m", "Mean of usable packet meteorological optical range values within 0 to 20000 m"),
+    "Header Precipitation Type": ("header_precipitation_type", "1", "One-minute precipitation type jointly classified from SYNOP Tables 4680 and 4677"),
+    "Header Precipitation ID": ("header_precipitation_id", "1", "Integer ID for the one-minute categorical precipitation type"),
 }
 _PROVENANCE_ATTRS = (
-    "telegrams", "duplicate_telegrams", "conflicting_telegrams", "rejected_lines",
+    "telegrams", "unusable_status_telegrams", "max_sensor_status", "invalid_header_telegrams",
+    "invalid_visibility_telegrams", "conflicting_sensor_status_telegrams",
+    "duplicate_telegrams", "conflicting_telegrams", "rejected_lines",
     "rejected_lines_by_file", "telegram_interval_s", "telegram_interval_source", "time_binning",
+    "received_minute_start", "received_minute_end",
     "source_files", "parsivel_classes", "fall_speed_method", "class_description",
     "velocity_filter", "max_diameter_mm",
+    "synop_unknown_drop_threshold",
 )
 
 
@@ -64,6 +77,7 @@ class RawParsivelProduct:
     psd: pd.DataFrame
     moments: pd.DataFrame
     spectrum: Any = None
+    headers: pd.DataFrame | None = None
 
 
 def _backend() -> Any:
@@ -123,6 +137,10 @@ class ParsivelAdapter(InstrumentAdapter):
 
     def _inputs(self, input_path):
         """Return explicit files unchanged; select this instrument's files in directories."""
+        if str(self.metadata.timezone).strip().lower() not in _UTC_NAMES:
+            raise ValueError(
+                "Parsivel telegrams must use UTC timestamps; convert the logger timestamps to UTC before ingest"
+            )
         items = [input_path] if isinstance(input_path, (str, os.PathLike)) else list(input_path)
         pattern = self._file_pattern()
         selected: list[Path] = []
@@ -152,7 +170,8 @@ class ParsivelAdapter(InstrumentAdapter):
         ``start_date``, ``end_date``, ``classes``, ``fall_speed``,
         ``velocity_filter``, ``max_diameter_mm``, ``telegram_interval_s``,
         ``time_binning``, ``strict_fields``, ``spectrum_offset``,
-        ``full_day`` and ``include_spectrum``.
+        ``full_day``, ``include_spectrum``, ``include_header``,
+        ``synop_unknown_drop_threshold`` and ``max_sensor_status``.
         """
         date_interval = options.pop("_date_interval", None)
         if date_interval is not None:
@@ -168,9 +187,10 @@ class ParsivelAdapter(InstrumentAdapter):
         raw = self.read_raw(input_path, **options)
         return {day: self.normalize(
             product.parameters, product.psd, product.moments, spectrum=product.spectrum,
+            headers=product.headers,
         ) for day, product in raw.items()}
 
-    def normalize(self, parameters, psd, moments, *, source_path=None, spectrum=None) -> xr.Dataset:
+    def normalize(self, parameters, psd, moments, *, source_path=None, spectrum=None, headers=None) -> xr.Dataset:
         """Combine the processor's DataFrames into one GV Dataset.
 
         ``source_path`` is accepted for compatibility; only its base name is
@@ -196,10 +216,18 @@ class ParsivelAdapter(InstrumentAdapter):
             values = parameters[original_name].to_numpy()
             if name == "telegram_count":
                 values = values.astype("int32")
+            elif name == "header_precipitation_id":
+                values = values.astype("int16")
             dataset[name] = ("time", values)
             dataset[name].attrs.update(
                 units=units, long_name=long_name, source_field=str(original_name)
             )
+            if name == "header_precipitation_id":
+                dataset[name].attrs.update(
+                    flag_values=np.asarray([10, 20, 30, 40, 50, 99], dtype=np.int16),
+                    flag_meanings="no_precip liquid mixed snow hail unknown",
+                    missing_value=np.int16(-1),
+                )
 
         diameters = pd.Index(psd.columns).astype(float).to_numpy()
         dataset = dataset.assign_coords(drop_diameter=("drop_diameter", diameters))
@@ -227,6 +255,31 @@ class ParsivelAdapter(InstrumentAdapter):
             dataset["raw_spectrum"] = spectrum.reindex(time=times)
             dataset = dataset.assign_coords(fall_velocity=spectrum.fall_velocity.values)
             dataset.fall_velocity.attrs.update(units="m s-1", long_name="Fall velocity class centre")
+        if headers is not None and not headers.empty:
+            packet_times = pd.DatetimeIndex(headers.index)
+            if packet_times.tz is not None:
+                packet_times = packet_times.tz_convert("UTC").tz_localize(None)
+            dataset = dataset.assign_coords(packet_time=("packet_time", packet_times))
+            header_variables = {
+                "station_id": ("packet_station_id", "1", "NASA-modified Parsivel station identifier"),
+                "sensor_status": ("packet_sensor_status", "1", "Highest readable OTT status among copies of this telegram"),
+                "sensor_temperature_c": ("packet_sensor_temperature", "degC", "Sensor housing temperature"),
+                "particle_count": ("packet_particle_count", "1", "Instrument-reported particle count"),
+                "rain_intensity_mm_h": ("packet_precipitation_rate", "mm h-1", "Instrument-reported rain intensity"),
+                "radar_reflectivity_dbz": ("packet_radar_reflectivity", "dBZ", "Instrument-reported radar reflectivity"),
+                "visibility_m": ("packet_visibility", "m", "Meteorological optical range in precipitation"),
+                "synop_wawa_4680": ("packet_synop_wawa_code", "1", "SYNOP wawa Table 4680 code"),
+                "synop_ww_4677": ("packet_synop_ww_code", "1", "SYNOP ww Table 4677 code"),
+                "synop_wawa_4680_description": (
+                    "packet_synop_wawa_description", "1", "Interpretation of SYNOP wawa Table 4680 code"
+                ),
+                "synop_ww_4677_description": (
+                    "packet_synop_ww_description", "1", "Interpretation of SYNOP ww Table 4677 code"
+                ),
+            }
+            for column, (name, units, long_name) in header_variables.items():
+                dataset[name] = ("packet_time", headers[column].to_numpy())
+                dataset[name].attrs.update(units=units, long_name=long_name, source_field=column)
 
         provenance = {key: parameters.attrs[key] for key in _PROVENANCE_ATTRS if key in parameters.attrs}
         if "source_files" not in provenance and source_path is not None:
@@ -278,10 +331,18 @@ def merge_provenance(items) -> dict:
     """
     attrs = [getattr(item, "attrs", {}) for item in items]
     merged: dict = {}
-    for key in ("telegrams", "duplicate_telegrams", "conflicting_telegrams"):
+    for key in (
+        "telegrams", "unusable_status_telegrams", "invalid_header_telegrams",
+        "invalid_visibility_telegrams", "conflicting_sensor_status_telegrams",
+        "duplicate_telegrams", "conflicting_telegrams",
+    ):
         values = [item[key] for item in attrs if key in item]
         if values:
             merged[key] = int(sum(int(value) for value in values))
+    for key, extreme in (("received_minute_start", min), ("received_minute_end", max)):
+        values = [item[key] for item in attrs if key in item]
+        if values:
+            merged[key] = extreme(values)
     by_file: dict[str, int] = {}
     for item in attrs:
         for name, count in _parse_by_file(item.get("rejected_lines_by_file")).items():
@@ -296,7 +357,12 @@ def merge_provenance(items) -> dict:
     if names:
         merged["source_files"] = ", ".join(names)
         merged["source_file_count"] = len(names)
-    for key in ("telegram_interval_s", "telegram_interval_source"):
+    for key in (
+        "telegram_interval_s",
+        "telegram_interval_source",
+        "synop_unknown_drop_threshold",
+        "max_sensor_status",
+    ):
         values = list(dict.fromkeys(str(item[key]) for item in attrs if key in item))
         if len(values) == 1:
             merged[key] = next(item[key] for item in attrs if key in item)

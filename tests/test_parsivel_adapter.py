@@ -114,6 +114,21 @@ def test_platform_enum_is_accepted():
     assert adapter.source_platform == "apu"
 
 
+@pytest.mark.parametrize("operation", ["discover", "read_raw", "read"])
+def test_raw_telegram_ingest_requires_utc_logger_timestamps(operation):
+    adapter = ParsivelAdapter(
+        InstrumentMetadata("apu01", "disdrometer", "WFF", timezone="America/New_York")
+    )
+    with pytest.raises(ValueError, match="Parsivel telegrams must use UTC timestamps"):
+        getattr(adapter, operation)("input")
+
+
+@pytest.mark.parametrize("zone", ["Etc/UCT", "UCT", "Universal", "Etc/Zulu", "Etc/GMT0", "Etc/Greenwich"])
+def test_every_utc_alias_is_accepted_for_raw_telegrams(tmp_path, zone):
+    adapter = ParsivelAdapter(InstrumentMetadata("apu01", "disdrometer", "WFF", timezone=zone))
+    assert adapter.discover(tmp_path) == []
+
+
 def test_timezone_aware_input_is_converted_to_naive_utc(monkeypatch):
     monkeypatch.setattr(module, "_backend", lambda: SimpleNamespace(__version__="1.0.0"))
     parameters, psd, moments = frames()

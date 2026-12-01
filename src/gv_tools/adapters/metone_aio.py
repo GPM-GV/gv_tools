@@ -143,13 +143,16 @@ class MetOneAIOAdapter(InstrumentAdapter):
                     if not required.issubset(fields):
                         rejected += 1
                         continue
+                    if not all(fields[number].is_integer() for number in (2, 3, 4)):
+                        rejected += 1
+                        continue
                     year = int(fields[2])
                     day = int(fields[3])
                     hhmm = int(fields[4])
                     hour, minute = divmod(hhmm, 100)
                     # Loggers write the end of the last interval of a day as
                     # 2400 on that day; it is 00:00 of the next day.
-                    if day < 1 or day > 366 or hour > 24 or minute > 59 or (hour == 24 and minute):
+                    if day < 1 or day > 366 or not 0 <= hour <= 24 or minute > 59 or (hour == 24 and minute):
                         rejected += 1
                         continue
                     try:

@@ -1,3 +1,134 @@
+# GV Tools 0.71.0
+
+Version 0.71.0 updates NASA APU and PIERS Parsivel quality control, repairs
+MRR collection validation, and improves offline notebook demonstrations.
+See `CHANGES_0.71.0.html` for examples of how the changes affect products.
+
+## Scientific and data-integrity changes
+
+- The default `max_sensor_status=1` excludes measurements from NASA APU or
+  PIERS packets with status 2 (no usable measurement) or 3 (laser damaged).
+  The filter also reads status in the original three-field APU format.
+  Fault-only minutes remain on the time axis with missing measurements and
+  zero usable telegrams, including input consisting entirely of an outage.
+  The native header and minute maximum status retain fault information.
+- A telegram whose header does not decode keeps its spectrum: drop-size
+  products are the same with and without `include_header`. 0.70.0 dropped the
+  whole telegram. `invalid_header_telegrams` counts such headers. A numeric
+  visibility outside the accepted range is stored as missing while the
+  other header fields remain available. `invalid_visibility_telegrams`
+  counts these cases.
+- One-minute header reflectivity converts the exact 16-bit and 32-bit
+  no-echo codes (-9.99 and -9.999 dBZ) to zero linear Z. Other weak values
+  remain measurements. A minute without any echo is exactly -9.99 dBZ.
+- `header_sensor_status` is the highest packet status in the minute (0-3);
+  0.70.0 reported 1 for any nonzero status.
+- The `Unknown` rule uses the original sum of particle counts from usable,
+  decoded packets with both SYNOP codes `00`. The sum must strictly exceed
+  `synop_unknown_drop_threshold`, including in partial minutes.
+- `header_precipitation_id` stays int16 with -1 across days without data in
+  `read_parsivel`; 0.70.0 turned it into float64 with NaN.
+- A header station that differs from the instrument the files are named for
+  is reported; a second station in one read is still an error and now locates
+  both stations' packets. Duplicate telegrams use the highest readable
+  status across copies for both filtering and reporting.
+  Conflicts are counted, and files contributing the final values appear in
+  `source_files`. Rejected lines in files that add nothing to any produced
+  day are reported.
+- RHI quicklook titles use the circular mean azimuth of the plotted rays,
+  excluding antenna transitions. MRR collections check static Doppler axes
+  before concatenation. TAMU-CC site detection accepts the hyphenated
+  university name and joined filenames. Parsivel ingest accepts IANA UTC
+  aliases.
+- The notebook demonstrations document source and wheel installation in
+  `tcsh`. The default master-notebook PPI works without Natural Earth data.
+
+# GV Tools 0.70.0
+
+The release includes a platform-independent wheel, the source distribution,
+and a rebuilt offline HTML manual. The manual covers installation with
+Anaconda Python in `tcsh`, instrument input formats, derived quantities,
+scientific assumptions, configurable plotting, and runnable examples.
+The portable notebooks include reproducible demonstrations and user-selected
+input options.
+
+## Scientific and data-integrity changes
+
+- NASA-format Parsivel minute header rain intensity and linear reflectivity
+  use the duration of each sampled packet as the averaging weight. Reflectivity
+  is converted back to dBZ after averaging. The bundled OTT code mapping
+  classifies soft-hail codes 87 and 88 as hail evidence.
+- Raw Parsivel ingest requires UTC logger timestamps. Cadence inferred from
+  packet spacings remains sensitive to systematic gaps. Supply the known
+  `telegram_interval_s` when the timestamps alone do not establish the cadence.
+- MRR collection ingest checks indexed range and spectral dimensions before
+  concatenating time records. Time-height quicklooks require fixed gate heights.
+- Model sounding loading interprets relative humidity using its units when
+  available and converts geopotential to geopotential height. Sounding wind
+  and parcel diagnostics retain their documented input and model assumptions.
+- Tipping-bucket rain processing rejects mixed stations and handles invalid
+  counter values. Wind-rose occurrence counts include calm observations with
+  valid speed and missing direction.
+
+## Compatibility and portability
+
+- The upper-air downloader now requires a provider base URL. Configure
+  `GV_TOOLS_SOUNDING_BASE_URL`, pass `base_url=` to the Python function, or use
+  `--base-url` on the CLI. The GRIB2 profile reader and offline plotting
+  continue to accept a local file.
+- AIO readers preserve supplied metadata and enforce one instrument identity
+  per read. Full WS800 output applies the same field interpretation to both
+  pandas and xarray products.
+- The dependency checker includes the required python-dateutil package and
+  honors the upper bounds declared for NumPy and python-dateutil.
+
+# GV Tools 0.69.0
+
+Version 0.69.0 adds a stable integer companion to the categorical one-minute
+header precipitation type across APU, individual PIERS-packet, and PIERS-daily
+ingest. DataFrames use `Header Precipitation ID`; Datasets use
+`header_precipitation_id`. Values are 10 No Precip, 20 Liquid, 30 Mixed, 40
+Snow, 50 Hail, and 99 Unknown. The variable is signed 16-bit integer; -1 marks
+an unobserved minute whose text type is empty.
+
+# GV Tools 0.68.0
+
+Version 0.68.0 extends the nine-field NASA-modified Parsivel header decoder to
+PIERS station identifiers such as `PIERS0034`. `include_header=True` now
+retains PIERS native packet headers and adds the same one-minute station,
+status, temperature, particle-count, rain-rate, reflectivity, visibility, and
+combined SYNOP precipitation-type fields already supported for APU packets.
+The optional `Unknown` threshold continues to apply to PIERS header products.
+
+# GV Tools 0.67.0
+
+Version 0.67.0 adds a user-configurable ``Unknown`` precipitation category to
+the NASA APU one-minute header product. With ``include_header=True`` and
+``synop_unknown_drop_threshold=N``, an otherwise ``No Precip`` minute becomes
+``Unknown`` when both SYNOP streams contain only ``00`` but the summed
+packet-reported particle count is greater than N. Equality remains
+``No Precip``; ``None`` (the default) disables the rule. The threshold is
+recorded in product provenance.
+
+# GV Tools 0.66.1
+
+Version 0.66.1 constrains `python-dateutil` to `>=2.9,<3`. Current pandas
+requires at least 2.9, while botocore and aiobotocore require a version below
+3. This prevents an `--upgrade` installation into a shared Anaconda
+environment from selecting incompatible python-dateutil 4.x. Parsivel science,
+schemas, and the demonstration notebook are unchanged from 0.66.0.
+
+# GV Tools 0.66.0
+
+Version 0.66.0 decodes and validates the nine-field NASA APU Parsivel header
+documented by GHRC. With `include_header=True`, native packet values are kept
+in a separate DataFrame and on an xarray `packet_time` coordinate. One-minute
+station, status, temperature, particle-count, rain-rate, reflectivity,
+visibility, and combined SYNOP precipitation-type fields are added alongside
+the existing precipitation and DSD products. Reflectivity is averaged in
+linear Z before conversion to dBZ; the two SYNOP fields produce one category:
+`No Precip`, `Liquid`, `Mixed`, `Snow`, or `Hail`.
+
 # GV Tools 0.65.0
 
 Version 0.65.0 corrects the scientific processing of Parsivel spectra, rebuilds
@@ -16,9 +147,9 @@ support, metadata helpers, and package documentation.
 - `mass_spectrum_width` is sigma_m in mm (0.50.0: the variance, in mm2).
 - dBZ is NaN when Z = 0 (0.50.0 clamped every value below 0 dBZ to 0).
 - Dm, sigma_m, Dmax are NaN when there are no drops (0.50.0: 0).
-- Rates use the sampled duration, not a fixed 60 s. Each telegram's
-  measuring interval is inferred from its neighbours (robust to any loss
-  rate and to an interval change) and the telegram is counted in the minute
+- Rates use the sampled duration. Each telegram's measuring interval is
+  inferred from its neighbours when cadence is identifiable, and the
+  telegram is counted in the minute
   holding the centre of its interval (`time_binning="stamp"` for 0.50.0's
   stamp binning).
 - OTT manual size classes are the default; 0.50.0 tables are `classes="legacy"`.

@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
 project = "GV Tools"
 author = "NASA GPM Ground Validation"
-release = "0.65.0"
+release = "0.71.0"
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -32,6 +32,6 @@ html_theme_options = {
     "header_links_before_dropdown": 5,
     "secondary_sidebar_items": ["page-toc", "edit-this-page", "sourcelink"],
     "footer_start": ["copyright"],
-    "footer_end": ["sphinx-version", "theme-version"],
+    "footer_end": [],
 }
 html_sidebars = {"**": ["search-field", "sidebar-nav-bs"]}

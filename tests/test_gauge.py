@@ -36,6 +36,41 @@ def test_daily_and_packets_are_both_read_and_exact_repeats_dropped(tmp_path):
     assert frame.attrs["source_files"] == [daily.name, "PIERS0042_TB_20260810060305.csv"]
 
 
+def test_raw_gauge_keeps_collocated_timestamps_and_rain_requires_one_station(tmp_path):
+    start = datetime(2026, 8, 10, 6, 0)
+    for station in ("PIERS0001", "PIERS0002"):
+        (tmp_path / f"{station}_TB_20260810_daily.csv").write_text(
+            packet(zip(minutes(start, 2), [5, 6]), station=station)
+        )
+    frame = gv_tools.io.read_gauge(tmp_path)
+    assert len(frame) == 4
+    assert frame.attrs["duplicate_records"] == 0
+    with pytest.raises(ValueError, match="one gauge station"):
+        gv_tools.io.tipping_bucket_rain(frame, tip_depth_mm=0.25)
+
+
+def test_invalid_tip_counts_are_removed_before_conversion():
+    start = datetime(2026, 8, 10, 6, 0)
+    frame = observations(zip(minutes(start, 5), [10, -1, np.inf, 12.5, 12]))
+    rain = gv_tools.io.tipping_bucket_rain(frame, tip_depth_mm=.25, glitch_window=0)
+    assert rain["TB_A_tips_tips"].sum() == 2
+    assert rain["TB_A_tips_depth_mm"].sum() == .5
+    assert rain.attrs["accounting"]["TB_A_tips"]["bad_values_removed"] == 3
+    assert ((rain["TB_A_tips_flag"] & 16) != 0).sum() == 3
+
+
+def test_reset_flag_follows_the_bin_that_receives_the_tips():
+    frame = observations([
+        ("2026-08-10 06:00:40", 100),
+        ("2026-08-10 06:01:10", 8),
+        ("2026-08-10 06:01:40", 9),
+    ])
+    rain = gv_tools.io.tipping_bucket_rain(frame, tip_depth_mm=.25, glitch_window=0)
+    assert rain["TB_A_tips_tips"].iloc[0] == 8
+    assert rain["TB_A_tips_flag"].iloc[0] & 1
+    assert not rain["TB_A_tips_flag"].iloc[1] & 1
+
+
 def test_cumulative_counter_tips_resets_and_gaps(tmp_path):
     start = datetime(2026, 8, 10, 6, 0)
     records = list(zip(minutes(start, 6), [100, 100, 102, 105, 2, 3]))  # reset at 06:04

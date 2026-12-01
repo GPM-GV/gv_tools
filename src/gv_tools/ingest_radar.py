@@ -14,9 +14,6 @@ from typing import Any
 import warnings
 import zipfile
 
-import numpy as np
-
-
 @dataclass(frozen=True, slots=True)
 class RadarIngestRoute:
     """The input family and Py-ART reader selected for a radar file."""
@@ -154,6 +151,8 @@ def _pyart_input(source: Path):
 
 
 def _datatree_scan_type(tree: Any) -> str | None:
+    import numpy as np
+
     sweeps = [node.dataset for name, node in tree.children.items() if name.startswith("sweep_")]
     if not sweeps:
         return None
@@ -166,8 +165,12 @@ def _datatree_scan_type(tree: Any) -> str | None:
         elevation = np.asarray(dataset.elevation.values, dtype=float)
         azimuth = np.asarray(dataset.azimuth.values, dtype=float)
         elevations.extend(elevation[np.isfinite(elevation)])
-        if np.isfinite(azimuth).any():
-            azimuth_spans.append(float(np.nanmax(azimuth) - np.nanmin(azimuth)))
+        azimuth = np.sort(azimuth[np.isfinite(azimuth)] % 360.0)
+        if azimuth.size:
+            # The complementary arc of the largest gap is the angular
+            # span occupied by the sweep, including scans across north.
+            gaps = np.diff(azimuth, append=azimuth[0] + 360.0)
+            azimuth_spans.append(float(360.0 - gaps.max()))
         if np.isfinite(elevation).any():
             elevation_spans.append(float(np.nanmax(elevation) - np.nanmin(elevation)))
     if elevations and np.nanmedian(elevations) >= 85.0:
@@ -198,6 +201,8 @@ def _scan_type(radar: Any, source: Path) -> str:
 
     elevation = getattr(radar, "elevation", None)
     if isinstance(elevation, dict) and "data" in elevation:
+        import numpy as np
+
         values = np.ma.asarray(elevation["data"]).compressed()
         if values.size and np.nanmedian(values) >= 85.0:
             return "BB"
@@ -208,6 +213,8 @@ def _scan_type(radar: Any, source: Path) -> str:
 
 def _prepare_pyart_info(radar: Any) -> None:
     """Make xradar-converted metadata compatible with Py-ART ``Radar.info``."""
+    import numpy as np
+
     radar_class = import_module("pyart.core").Radar
     if not hasattr(type(radar), "info"):
         type(radar)._dic_info = radar_class._dic_info

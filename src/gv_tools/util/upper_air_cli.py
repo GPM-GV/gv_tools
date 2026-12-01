@@ -31,6 +31,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("latitude", type=float)
     parser.add_argument("longitude", type=float)
     parser.add_argument("--model", default="rap", help=f"Model ({', '.join(available_models())})")
+    parser.add_argument(
+        "--base-url",
+        help="HTTPS GRIB filter base URL (defaults to GV_TOOLS_SOUNDING_BASE_URL)",
+    )
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--latest", action="store_true")
     selection.add_argument("--time", type=_datetime, metavar="UTC_TIME")
@@ -54,6 +58,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.latitude,
             args.longitude,
             model=args.model,
+            base_url=args.base_url,
             output_dir=args.output_dir,
             latest=args.latest,
             when=args.time,

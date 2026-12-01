@@ -1,16 +1,21 @@
-"""Minimal GV Tools 0.65.0 reader and user-directed plotting example."""
+"""Read AIO weather observations and write a temperature plot."""
 
+import argparse
 from pathlib import Path
 
 import gv_tools
 
-WORKSPACE = Path("/Users/dwolff/Desktop/Work/GV_Tools")
-INPUT = Path("/absolute/path/to/aio/files")
-FIGURE = WORKSPACE / "Output" / "PIERS0045-RMYoung_2026-10-11_temperature.png"
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path, help="AIO weather file or directory")
+    parser.add_argument("output", type=Path, help="Output image filename")
+    args = parser.parse_args()
 
-data = gv_tools.io.read_aio(INPUT)
-FIGURE.parent.mkdir(parents=True, exist_ok=True)
-gv_tools.graph.plot_instrument_timeseries(data, "air_temperature", FIGURE)
+    observations = gv_tools.io.read_aio(args.input.expanduser().resolve())
+    output = args.output.expanduser()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    gv_tools.graph.plot_instrument_timeseries(observations, "air_temperature", output)
 
-# Users select their own data format and destination when desired:
-# data.to_csv(WORKSPACE / "Output" / "PIERS0045-RMYoung_2026-10-11.csv", index=False)
+
+if __name__ == "__main__":
+    main()

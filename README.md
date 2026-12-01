@@ -1,93 +1,66 @@
-# GV Tools 0.65.0
+# GV Tools 0.71.0
 
-GV Tools is a compact collection of instrument readers and plotting helpers.
-It converts user-selected input files to pandas DataFrames or xarray Datasets.
-It does not perform research analyses, publish reports, or choose data-output
-locations. Users retain control of analysis and serialization through pandas
-and xarray.
+GV Tools reads NASA GPM Ground Validation weather-station, gauge,
+disdrometer, and radar data. Readers return pandas DataFrames, xarray
+Datasets, or Py-ART Radar objects. The package also includes instrument
+quicklooks, model sounding downloads, and Skew-T/log-P plots.
 
-## Install with tcsh
+## Install on macOS or Rocky Linux
+
+Use Anaconda Python 3.10 or newer. The same pure-Python wheel installs on
+both systems. Optional libraries are resolved for the active Python and
+platform. Run these commands in `tcsh` from the extracted source directory
+with the wheel placed in `dist/`.
 
 ```tcsh
-set WORKSPACE = "/Users/dwolff/Desktop/Work/GV_Tools"
-set PACKAGE_DIR = "$WORKSPACE/gv_tools"
-set PYTHON = "$HOME/anaconda3/bin/python"
-set WHEEL = "$PACKAGE_DIR/dist/gv_tools-0.65.0-py3-none-any.whl"
-
-$PYTHON -m pip install --upgrade "${WHEEL}[all]"
+set PYTHON = ~/anaconda3/bin/python
+set WHEEL = ./dist/gv_tools-0.71.0-py3-none-any.whl
+$PYTHON -m pip install "${WHEEL}[all]"
+$PYTHON -m pip check
 $PYTHON -c 'import gv_tools; print(gv_tools.__version__)'
+$PYTHON -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
 ```
 
-The final command should print `0.65.0`. The `netcdf` extra now requires
-`h5netcdf>=1.8` (xarray 2026.9 reads NetCDF-4 through `Variable.filters()`).
+The version check should print `0.71.0`. From a directory containing the
+downloaded wheel, set `WHEEL` to `./gv_tools-0.71.0-py3-none-any.whl`.
+For file readers without optional features, install `"$WHEEL"`. Combine only
+the extras you need, such as `"${WHEEL}[netcdf,plot]"` for MRR time-height
+plots. See the manual for source installation, extras, notebook execution,
+and rebuilding the HTML documentation.
 
-## What changed in 0.65.0
-
-0.65.0 corrects the science of the Parsivel DSD integrals, fixes how Parsivel
-days are assembled, and adds tipping-bucket processing. Products differ from
-0.50.0; see `CHANGES_0.65.0.html` for every change, why, and its effect.
-This release incorporates the reviewed 0.60.0 change set after local regression,
-static-analysis, documentation, notebook, build, and isolated-wheel checks.
-
-* Parsivel N(D) now divides each count by **its own** velocity class (0.50.0
-  used the terminal speed of the diameter class with the same index along the
-  velocity axis). `mass_spectrum_width` is sigma_m (mm), not its variance.
-  dBZ is NaN for Z = 0 instead of being clamped to 0.
-* OTT manual size classes by default (`classes="ott"`); the 1.03-scaled 0.50.0
-  tables remain available as `classes="legacy"`.
-* Days are built from the telegram time stamps, not file names: raw PIERS and
-  APU names work, each day keeps its last minutes, telegrams are counted
-  once, minutes without telegrams are missing (not dry), and each telegram's
-  measuring interval is inferred from its neighbours. No scratch files; no
-  directories in `source`.
-* `read_tipping_bucket` turns the tip counters into tips, depth and rate.
-* WS800 enthalpy and air-density columns are labelled as such; Met One 2400
-  records are kept; model soundings drop below-ground levels and rotate RAP,
-  HRRR and NAM grid-relative winds to earth-relative.
-* The Parsivel decoder is about 10x faster with a quarter of the memory; the
-  2DVD reader is about 2.4x faster.
-
-## Read data
-
-Readers accept one absolute filename, an absolute directory searched
-recursively, or a sequence of absolute files/directories. Files in one call
-must be compatible.
+## Read and plot data
 
 ```python
+from pathlib import Path
+
 import gv_tools
 
-aio = gv_tools.io.read_aio("/absolute/path/to/aio/files")
-parsivel = gv_tools.io.read_parsivel(["/absolute/path/to/apu01_20240101.zip"])
-mrr = gv_tools.io.read_mrr("/absolute/path/to/mrr/files")
-radar = gv_tools.io.read_radar("/absolute/path/to/radar/file")
-gauge = gv_tools.io.read_gauge("/absolute/path/to/gauge/files", gauge_id="PIERS0042")
-rain = gv_tools.io.read_tipping_bucket("/absolute/path/to/gauge/files", gauge_id="PIERS0042",
-                                       tip_depth_mm=0.254)  # the gauge's gauge_tip
-drops = gv_tools.io.read_2dvd("/absolute/path/to/V23022.drops.txt")
-```
+inputs = Path("input").resolve()
+weather = gv_tools.io.read_aio(inputs / "weather")
+parsivel = gv_tools.io.read_parsivel(inputs / "parsivel", include_header=True)
 
-Write data with pandas or xarray using paths you select:
-
-```python
-gauge.to_csv("/absolute/output/PIERS0042.csv")
-parsivel.to_netcdf("/absolute/output/PIERS0042_parsivel.nc")
-```
-
-## Plot data
-
-Plotting methods require an explicit output filename. Relative paths are supported:
-
-```python
 gv_tools.graph.plot_instrument_timeseries(
-    aio,
-    ["air_temperature", "relative_humidity"],
-    "/Users/dwolff/Desktop/Work/GV_Tools/Output/PIERS0045-RMYoung_2026-10-11_timeseries.png",
+    weather, ["air_temperature", "relative_humidity"],
+    "output/weather.png",
 )
-gv_tools.graph.plot_parsivel_quicklook(
-    parsivel,
-    "/Users/dwolff/Desktop/Work/GV_Tools/Output/PIERS0045-Parsivel_2026-10-11_quicklook.png",
-)
+gv_tools.graph.plot_parsivel_quicklook(parsivel, "output/parsivel.png")
 ```
 
-The complete instrument/reader/plotter matrix is in the HTML manual and
-`docs/supported-instruments.rst`.
+The Parsivel example uses nine-field NASA packet headers. For the original
+three-field APU layout, use `spectrum_offset=3` and omit `include_header`.
+The default sensor filter excludes OTT status 2 or 3 from the measurements
+and keeps the affected minutes in the time series. Pass `max_sensor_status=3`
+to include the measurements. Save output with the returned object's own
+methods, such as `to_csv` or `to_netcdf`.
+
+Weather readers cover R.M. Young and Met One all-in-one stations and Lufft
+WS800. Precipitation readers cover PIERS tipping buckets, OTT Parsivel and
+Parsivel2, and individual 2DVD drops. Radar readers cover MRR2 and MRRPro
+profiles, plus NEXRAD Level II, SIGMET/IRIS, Universal Format, and CF/Radial
+scanning volumes. Upper-air utilities support RAP, HRRR, NAM, and GFS
+operational model profiles.
+
+Open [HTML/index.html](HTML/index.html) for the full offline manual, including
+scientific assumptions, input requirements, the API reference, and runnable
+notebook and example instructions. See [RELEASE_NOTES.md](RELEASE_NOTES.md)
+for release changes. Example and notebook files are in the source archive.

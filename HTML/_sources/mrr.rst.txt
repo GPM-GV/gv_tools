@@ -28,7 +28,8 @@ than the filename:
 C. Williams post-processing methods
 -----------------------------------
 
-The two TAMU-CC post-processing streams are distinguished explicitly:
+The reader records the two C. Williams post-processing streams with
+separate dataset metadata.
 
 ``nc_files_c01_mom``
    Method of Moments. The dataset attributes contain
@@ -51,11 +52,13 @@ for example ``TAMUCC_MRRPro_20230822_mom.nc`` and
 ``TAMUCC_MRRPro_20230822_spc.nc``. The packaged notebook and plotting example
 add the code automatically to their NetCDF and figure output names.
 
-A multi-file call may not mix MOM and SPC products. Such input is rejected
-instead of silently assigning one method's metadata to the combined dataset.
+A collection should represent one instrument and site. The reader checks
+the MRR model, processing method, indexed dimensions other than time, and
+the physical axes of static Doppler spectra before concatenation.
 
-TAMU-CC geolocation is normalized to the collocated PIERS0030 station:
-27.713017 degrees north and -97.318275 degrees east. These values are written
+Recognized TAMU-CC products use the collocated PIERS0030 station as their
+geolocation reference. Its position is 27.713017° N, 97.318275° W.
+These coordinates are written
 to the ``latitude`` and ``longitude`` variables and global attributes, along
 with ``site_id="PIERS0030"``, WGS84 geospatial bounds, and a
 ``geolocation_source`` provenance attribute. Other sites are not overridden.
@@ -71,51 +74,47 @@ Files, directories, globs, and ZIP archives
 
 The input may be a NetCDF file or a ZIP archive containing exactly one
 ``.nc``, ``.cdf``, or ``.netcdf`` member. ZIP content is loaded eagerly so the
-returned dataset remains usable after the archive is closed. NetCDF3 content
-uses the SciPy engine by default; NetCDF4/HDF5 content uses ``h5netcdf``.
+returned dataset remains usable after the archive is closed. For ZIP
+members, the reader defaults to SciPy for NetCDF3 or ``h5netcdf`` for
+NetCDF4/HDF5. Plain files use xarray's engine selection unless specified.
 
-A directory, glob, or sequence of fully qualified filenames reads an hourly
-collection into one in-memory dataset. Files are concatenated along ``time``,
-sorted chronologically, and duplicate timestamps are retained only once. The
-attributes ``mrr_source_file_count`` and ``mrr_source_files`` record the
-inputs. This path does not require Dask.
+A directory of ``*.nc`` files, an absolute glob, or a sequence of absolute
+filenames can read an hourly collection into one in-memory dataset.
+All paths must be absolute. A directory match is nonrecursive. The reader
+concatenates files along ``time``, sorts the records by time, and retains
+the first of any exact timestamp duplicates. The attributes
+``mrr_source_file_count`` and ``mrr_source_files`` record the size and input
+basenames. This workflow uses eager loading.
 
-Install NetCDF4/HDF5 support from ``tcsh`` with:
-
-.. code-block:: tcsh
-
-   set WORKSPACE = "$HOME/Desktop/Work/GV_Tools"
-   set PYTHON = "$HOME/anaconda3/bin/python"
-   $PYTHON -m pip install "$WORKSPACE/gv_tools/dist/gv_tools-0.65.0-py3-none-any.whl[netcdf]"
+Install the ``netcdf`` extra for the NetCDF readers and ``plot`` for
+time-height quicklooks. See :doc:`installation` for commands.
 
 Examples
 --------
 
 .. code-block:: python
 
+   from pathlib import Path
+
    import gv_tools
 
-   mrr2 = gv_tools.io.read_mrr("/data/mrr2/0722.ave.nc.zip")
+   inputs = Path("input/mrr").resolve()
+
+   mrr2 = gv_tools.io.read_mrr(inputs / "mrr2/0722.ave.nc.zip")
    print(mrr2.attrs["mrr_model"])  # MRR2
    print(mrr2.MRR_RR)
 
-   mrrpro = gv_tools.io.read_mrr("/data/mrrpro/20260722_070000.nc")
+   mrrpro = gv_tools.io.read_mrr(inputs / "mrrpro/20260722_070000.nc")
    print(mrrpro.attrs["mrr_model"])  # MRRPro
    print(mrrpro.RR)
 
-   postprocessed = gv_tools.io.read_mrr(
-       "/Volumes/36TB/MRR/TAMU-CC/reprocessed/nc_files/"
-       "nc_files_c01_mom/2023/08/22"
-   )
+   postprocessed = gv_tools.io.read_mrr(inputs / "nc_files_c01_mom")
    print(postprocessed.reflectivity_factor)
    print(postprocessed.attrs["processing_method"])  # Method of Moments
    print(postprocessed.attrs["mrr_product_code"])   # mom
    print(postprocessed.attrs["latitude"], postprocessed.attrs["longitude"])
 
-   spectral = gv_tools.io.read_mrr(
-       "/Volumes/36TB/MRR/TAMU-CC/reprocessed/nc_files/"
-       "nc_files_c01_spc/2023/08/22"
-   )
+   spectral = gv_tools.io.read_mrr(inputs / "nc_files_c01_spc")
    print(spectral.attrs["processing_method"])  # Spectral
    print(spectral.attrs["mrr_product_code"])   # spc
 
@@ -131,7 +130,7 @@ is drawn in its own row in a shared-time, single-column figure::
        ["MRR_Capital_Z", "MRR_RR", "MRR_LWC", "MRR_W"],
        output="../output/MRR2-01_2026-10-11_time-height.png",
        cmaps={
-           "MRR_Capital_Z": "NWSRef",
+           "MRR_Capital_Z": "turbo",
            "MRR_RR": "turbo",
            "MRR_LWC": "viridis",
            "MRR_W": "coolwarm",
@@ -167,14 +166,16 @@ Colormaps and colorbar bounds may be one setting for every panel or mappings
 keyed by field name. Field labels, height and time ranges, colorbar location,
 grid, title, figure size, DPI, and output path are also configurable. Invalid
 or missing samples are white. MRR2 height is taken from ``MRR_H``; MRRPro
-height is taken from its ``range`` coordinate.
+height is taken from its ``range`` coordinate. The quicklook requires a
+fixed height grid. If the MRR2 gate heights change with time, split the
+source by grid or explicitly regrid before plotting.
 
 Options accepted by :func:`xarray.open_dataset` may be passed through when a
 specific engine or decoding behavior is required:
 
 .. code-block:: python
 
-   dataset = gv_tools.io.read_mrr("product.nc", decode_times=True)
+   dataset = gv_tools.io.read_mrr(inputs / "product.nc", decode_times=True)
 
 Resource handling
 -----------------
@@ -183,6 +184,4 @@ Uncompressed NetCDF results retain xarray's file-backed behavior. Close them
 explicitly or use a context manager when finished. ZIP results are loaded into
 memory and do not retain the archive handle.
 
-MRR is not routed through :func:`gv_tools.io.read_radar`: that function is for
-scanning SIGMET/IRIS and CF/Radial volumes represented by Py-ART ``Radar``.
-Keeping MRR in xarray preserves its native profiling data model.
+Use :func:`gv_tools.io.read_radar` for scanning volumes. See :doc:`radar`.

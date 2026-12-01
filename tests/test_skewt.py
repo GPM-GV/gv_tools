@@ -43,7 +43,7 @@ def test_lambert_grid_relative_winds_are_rotated_to_earth_relative():
     assert skewt.lambert_rotation_angle(-97.5, 262.5, 38.5, 38.5) == pytest.approx(0.0)
 
 
-def _grib_profile(path):
+def _grib_profile(path, *, use_geopotential=False, relative_humidity=70.0):
     eccodes = pytest.importorskip("eccodes")
     pytest.importorskip("cfgrib")
 
@@ -73,9 +73,13 @@ def _grib_profile(path):
     temperature = dict(zip(levels, [295, 293.5, 292, 290.5, 289, 286, 277, 262, 236, 217]))
     with open(path, "wb") as handle_file:
         for level in levels:
-            message(handle_file, 3, 5, 100, level * 100, 44330 * (1 - (level / 1013.25) ** 0.1903))
+            height = 44330 * (1 - (level / 1013.25) ** 0.1903)
+            if use_geopotential:
+                message(handle_file, 3, 4, 100, level * 100, height * 9.80665)
+            else:
+                message(handle_file, 3, 5, 100, level * 100, height)
             message(handle_file, 0, 0, 100, level * 100, temperature[level])
-            message(handle_file, 1, 1, 100, level * 100, 70.0)
+            message(handle_file, 1, 1, 100, level * 100, relative_humidity)
             message(handle_file, 2, 2, 100, level * 100, 0.0)
             message(handle_file, 2, 3, 100, level * 100, 10.0)
         message(handle_file, 3, 0, 1, 0, 97000.0)   # surface pressure: 1000 and 975 hPa are underground
@@ -100,3 +104,18 @@ def test_model_profile_drops_underground_levels_and_rotates_winds(tmp_path):
     assert profile.u_wind_ms[1] == pytest.approx(10.0 * np.sin(angle), rel=1e-3)
     assert profile.metadata["parcel_base"] == "surface (2 m / 10 m)"
     assert profile.metadata["winds"].startswith("earth-relative")
+
+
+def test_model_profile_converts_geopotential_and_low_humidity_percent(tmp_path):
+    pytest.importorskip("metpy")
+    from metpy.calc import dewpoint_from_relative_humidity
+    from metpy.units import units
+    from gv_tools.util import load_model_profile
+
+    source = tmp_path / "hrrr_20261001_15z_f000.grib2"
+    _grib_profile(source, use_geopotential=True, relative_humidity=1.0)
+    profile = load_model_profile(source, latitude=37.95, longitude=-75.45, below_ground="keep")
+    expected_height = 44330 * (1 - (profile.pressure_hpa / 1013.25) ** 0.1903)
+    np.testing.assert_allclose(profile.height_m, expected_height, rtol=1e-6)
+    expected_dewpoint = dewpoint_from_relative_humidity(profile.temperature_c * units.degC, 0.01)
+    np.testing.assert_allclose(profile.dewpoint_c, expected_dewpoint.to("degC").magnitude)

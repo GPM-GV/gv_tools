@@ -4,7 +4,7 @@ The public API is organized by task, following the style of ARM Py-ART::
 
     import gv_tools
     dataset = gv_tools.io.read_parsivel(
-        ["/data/PIERS0042/PIERS0042_Parsivel_20260810_daily.zip"]
+        data_dir.resolve() / "PIERS0042_Parsivel_20260810_daily.zip"
     )
 
 ``gv_tools.io`` reads instrument files without writing outputs. Plotting
@@ -13,7 +13,9 @@ functions always require a user-selected output filename.
 
 from importlib import import_module
 
-__version__ = "0.65.0"
+from .ingest_radar import ingest_radar
+
+__version__ = "0.71.0"
 
 __all__ = [
     "read_2dvd",
@@ -51,7 +53,6 @@ _PUBLIC_OBJECTS = {
     "RadarIngestRoute": (".ingest_radar", "RadarIngestRoute"),
     "available_adapters": (".registry", "available_adapters"),
     "create_adapter": (".registry", "create_adapter"),
-    "ingest_radar": (".ingest_radar", "ingest_radar"),
     "inspect_radar_file": (".ingest_radar", "inspect_radar_file"),
     "read_mrr": (".mrr", "read_mrr"),
     "read_gauge": (".io", "read_gauge"),

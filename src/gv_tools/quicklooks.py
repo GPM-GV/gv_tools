@@ -102,13 +102,14 @@ def _wind_rose_frequencies(speeds, directions, direction_bins, speed_bins, calm_
     observations, so sectors plus calm add up to 100 %.
     """
     speeds = np.asarray(speeds, dtype=float)
-    directions = np.asarray(directions, dtype=float) % 360
-    valid = np.isfinite(speeds) & np.isfinite(directions) & (speeds >= 0)
+    directions = np.asarray(directions, dtype=float)
+    valid_speed = np.isfinite(speeds) & (speeds >= 0)
+    calm = valid_speed & (speeds < float(calm_threshold)) if calm_threshold else np.zeros_like(valid_speed)
+    windy = valid_speed & np.isfinite(directions) & ~calm
+    valid = calm | windy
     total = int(valid.sum())
     if total == 0:
         return None, 0.0, 0
-    calm = valid & (speeds < float(calm_threshold)) if calm_threshold else np.zeros_like(valid)
-    windy = valid & ~calm
     half = 180 / direction_bins
     edges = np.linspace(-half, 360 - half, direction_bins + 1)
     shifted = (directions[windy] + half) % 360 - half
@@ -659,6 +660,7 @@ def plot_radar_rhi_quicklook(
         colorbar_flag=True,
         colorbar_label=colorbar_label,
         colorbar_orient=colorbar_orientation,
+        filter_transitions=True,
         ax=axis,
         fig=figure,
         raster=True,
@@ -682,12 +684,21 @@ def plot_radar_rhi_quicklook(
         axis.scatter(range_km, height_km, c=[item["Color"]], marker=item["Symbol"], s=float(item["Size"]),
                      edgecolors="black", linewidths=0.6, zorder=8)
 
-    start = int(np.asarray(radar.sweep_start_ray_index["data"])[sweep])
-    end = int(np.asarray(radar.sweep_end_ray_index["data"])[sweep]) + 1
-    azimuth = np.asarray(radar.azimuth["data"], dtype=float)[start:end]
-    median_azimuth = float(np.nanmedian(azimuth)) if np.isfinite(azimuth).any() else float("nan")
+    sweep_slice = radar.get_slice(sweep)
+    azimuth = np.ma.asarray(radar.azimuth["data"], dtype=float)[sweep_slice]
+    if radar.antenna_transition is not None:
+        transitions = np.asarray(radar.antenna_transition["data"])[sweep_slice]
+        azimuth = azimuth[transitions == 0]
+    # Circular mean: an RHI near north holds azimuths such as 359.8 and 0.2,
+    # whose plain median would label the sweep 180 degrees off.
+    azimuth = azimuth.compressed()
+    radians = np.radians(azimuth[np.isfinite(azimuth)])
+    mean_azimuth = float("nan")
+    if radians.size:
+        angle = np.degrees(np.arctan2(np.sin(radians).mean(), np.cos(radians).mean()))
+        mean_azimuth = round(float(angle), 2) % 360.0
     fixed_angles = np.asarray(radar.fixed_angle["data"], dtype=float).ravel()
-    target_azimuth = float(fixed_angles[sweep]) if sweep < fixed_angles.size else median_azimuth
+    target_azimuth = float(fixed_angles[sweep]) if sweep < fixed_angles.size else mean_azimuth
     timestamp = pyart.util.datetime_from_radar(radar)
     field_metadata = radar.fields[field]
     field_name = str(field_metadata.get("long_name", field_metadata.get("standard_name", field))).replace("_", " ").title()
@@ -695,7 +706,7 @@ def plot_radar_rhi_quicklook(
         metadata, timestamp, f"{field_name} RHI",
         details=(
             f" | Sweep {sweep} of {nsweeps - 1} | "
-            f"Azimuth {median_azimuth:.2f}° (target {target_azimuth:.2f}°)"
+            f"Azimuth {mean_azimuth:.2f}° (target {target_azimuth:.2f}°)"
         ),
         title=title,
     )
@@ -726,7 +737,7 @@ def plot_mrr_time_height_quicklook(
     figsize: tuple[float, float] | None = None,
     dpi: int = 150,
 ):
-    """Plot selected MRR2 or MRRPro fields as stacked time-height panels."""
+    """Plot selected MRR2 or MRRPro fields on a fixed vertical grid."""
     if not isinstance(dataset, xr.Dataset):
         raise TypeError("MRR quicklook input must be an xarray Dataset")
     model = str(dataset.attrs.get("mrr_model", ""))
@@ -782,24 +793,32 @@ def plot_mrr_time_height_quicklook(
         data = variable.transpose("time", vertical_dim)
         if model == "MRR2" and "MRR_H" in dataset and vertical_dim in dataset["MRR_H"].dims:
             height = dataset["MRR_H"]
-            if "time" in height.dims:
-                height_values = np.nanmedian(np.asarray(height.transpose("time", vertical_dim), dtype=float), axis=0)
-            else:
-                height_values = np.asarray(height, dtype=float)
-        elif vertical_dim in dataset.coords:
-            coordinate = dataset.coords[vertical_dim]
-            coordinate_values = np.asarray(coordinate, dtype=float)
-            height_values = np.nanmedian(coordinate_values, axis=0) if coordinate_values.ndim == 2 else coordinate_values
         elif vertical_dim in dataset:
-            height_values = np.asarray(dataset[vertical_dim], dtype=float)
+            height = dataset[vertical_dim]
         else:
             raise ValueError(f"cannot determine heights for MRR field {name!r}")
-        units = str((dataset["MRR_H"] if model == "MRR2" and "MRR_H" in dataset else dataset.get(vertical_dim, xr.DataArray())).attrs.get("units", "m")).lower()
-        if units in {"km", "kilometer", "kilometers"}:
+        if set(height.dims) == {"time", vertical_dim}:
+            height = height.transpose("time", vertical_dim)
+            profiles = np.asarray(height, dtype=float)
+            finite = np.isfinite(profiles)
+            if not finite.any(axis=0).all():
+                raise ValueError(f"height coordinate for MRR field {name!r} has a gate without a finite height")
+            first = finite.argmax(axis=0)
+            height_values = profiles[first, np.arange(profiles.shape[1])]
+            if np.any(finite & ~np.isclose(profiles, height_values, rtol=0.0, atol=1e-6)):
+                raise ValueError(f"MRR field {name!r} has changing gate heights; plot one fixed-height period at a time")
+            data = data.where(np.isfinite(height))
+        else:
+            height_values = np.asarray(height, dtype=float)
+        units = str(height.attrs.get("units", "m")).strip().lower()
+        if units in {"km", "kilometer", "kilometers", "kilometre", "kilometres"}:
             height_km = height_values
         else:
             height_km = height_values / 1000.0
-        if height_km.ndim != 1 or height_km.size != data.sizes[vertical_dim]:
+        if (
+            height_km.ndim != 1 or height_km.size != data.sizes[vertical_dim]
+            or not np.isfinite(height_km).all()
+        ):
             raise ValueError(f"height coordinate for MRR field {name!r} is incompatible with its data")
         bounds = setting(colorbar_bounds, name)
         if bounds is not None and (len(bounds) != 2 or bounds[0] >= bounds[1]):

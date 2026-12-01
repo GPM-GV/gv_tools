@@ -1,7 +1,10 @@
 include INSTALL.tcsh
 include RELEASE_NOTES.md
-include RELEASE_VALIDATION_0.65.0.txt
+include RELEASE_VALIDATION_0.71.0.txt
+recursive-include tests *.py
+include tools/normalize_sdist.py
 include CHANGES_0.65.0.html
+include CHANGES_0.71.0.html
 recursive-include docs *.md *.rst *.py *.css Makefile
 recursive-include HTML *
 prune HTML/.doctrees

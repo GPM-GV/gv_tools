@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -49,6 +50,25 @@ def test_reads_mrr2_netcdf_and_decodes_time(tmp_path):
     assert result.time.values[0] == np.datetime64("2026-07-22T00:00:01")
     assert result.attrs["mrr_model"] == "MRR2"
     result.close()
+
+
+def test_mrr2_time_decoding_preserves_file_close_callback(tmp_path, monkeypatch):
+    import gv_tools.mrr as mrr_module
+
+    source = tmp_path / "sample.nc"
+    source.touch()
+    opened = xr.Dataset(
+        MRR2_VARIABLES,
+        coords={"time": ("time", [1], {"units": "UNIX Time Stamp"})},
+        attrs={"latitude": 0, "longitude": 0},
+    )
+    closed = []
+    opened.set_close(lambda: closed.append(True))
+    monkeypatch.setattr(mrr_module, "_open_dataset", lambda path, **options: opened)
+    with read_mrr(source) as result:
+        assert result.time.values[0] == np.datetime64("1970-01-01T00:00:01")
+        assert not closed
+    assert closed == [True]
 
 
 def test_reads_mrr2_zip_without_retaining_archive_handle(tmp_path):
@@ -116,7 +136,10 @@ def test_reads_mrrpro_netcdf4_zip(tmp_path):
     assert result.RR.shape == shape
 
 
-def _write_postprocessed_mrrpro(path, start, *, method="mom", location=None, geolocation=True):
+def _write_postprocessed_mrrpro(
+    path, start, *, method="mom", location=None, geolocation=True,
+    range_gates=(5.0, 40.0, 75.0), doppler_axis=(-1.0, 1.0),
+):
     times = np.array([start, start + np.timedelta64(10, "s")])
     shape = (2, 3)
     dataset = xr.Dataset(
@@ -134,10 +157,10 @@ def _write_postprocessed_mrrpro(path, start, *, method="mom", location=None, geo
             "spectrum_skewness": (("time", "range"), np.ones(shape)),
             "spectrum_kurtosis": (("time", "range"), np.ones(shape)),
         },
-        coords={"time": times, "range": [5.0, 40.0, 75.0]},
+        coords={"time": times, "range": list(range_gates)},
         attrs={
             "source": "METEK MRRPro Data",
-            "history": "created by Christopher Williams",
+            "history": "synthetic MRRPro test product",
         },
     )
     if geolocation:
@@ -148,7 +171,9 @@ def _write_postprocessed_mrrpro(path, start, *, method="mom", location=None, geo
     if method == "spc":
         spectral_shape = (2, 3, 2)
         dataset = dataset.assign_coords(spectral_bins=[0, 1])
-        dataset["spectrum_Doppler_velocity"] = ("spectral_bins", [-1.0, 1.0])
+        doppler_axis = np.asarray(doppler_axis)
+        axis_dims = ("time", "spectral_bins") if doppler_axis.ndim == 2 else ("spectral_bins",)
+        dataset["spectrum_Doppler_velocity"] = (axis_dims, doppler_axis)
         dataset["precipitation_mask"] = (("time", "range"), np.ones(shape))
         dataset["reflectivity_spectral_density"] = (
             ("time", "range", "spectral_bins"), np.ones(spectral_shape)
@@ -231,6 +256,91 @@ def test_warns_when_geolocation_is_unavailable(tmp_path):
     assert "longitude" not in result
 
 
+def test_mrr_product_parent_directory_is_matched_by_complete_name(tmp_path):
+    unrelated = tmp_path / "not_tamucc_archive"
+    unrelated.mkdir()
+    source = unrelated / "sample.nc"
+    _write_postprocessed_mrrpro(
+        source, np.datetime64("2023-08-22"), location="Another site, Corpus Christi, TX"
+    )
+    with read_mrr(source) as result:
+        assert result.latitude.item() == pytest.approx(27.71)
+        assert "site_id" not in result.attrs
+
+    site = tmp_path / "TAMU-CC"
+    site.mkdir()
+    source = site / "sample.nc"
+    _write_postprocessed_mrrpro(source, np.datetime64("2023-08-22"))
+    with read_mrr(source) as result:
+        assert result.attrs["site_id"] == "PIERS0030"
+
+
+@pytest.mark.parametrize(
+    ("name", "location"),
+    [
+        ("sample.nc", "Texas A&M University-Corpus Christi"),
+        ("sample.nc", "Texas A&M University\u2013Corpus Christi, TX"),
+        ("MRRPro_TAMUCC20230822.nc", ""),
+    ],
+)
+def test_tamucc_is_recognised_in_its_written_forms(tmp_path, name, location):
+    source = tmp_path / name
+    _write_postprocessed_mrrpro(source, np.datetime64("2023-08-22"), geolocation=False, location=location)
+    with read_mrr(source) as result:
+        assert result.attrs["site_id"] == "PIERS0030"
+        assert result.latitude.item() == pytest.approx(27.713017)
+
+
+def test_warns_when_mrr_geolocation_is_out_of_range(tmp_path):
+    source = tmp_path / "sample.nc"
+    _write_postprocessed_mrrpro(source, np.datetime64("2023-08-22"), geolocation=False)
+    with xr.open_dataset(source) as opened:
+        dataset = opened.load()
+    dataset.attrs.update(latitude=-9999, longitude=9999)
+    dataset.to_netcdf(source, engine="scipy")
+    with pytest.warns(UserWarning, match="no valid latitude or longitude"):
+        read_mrr(source).close()
+
+
+def test_mrr_collection_requires_matching_range_gates(tmp_path):
+    first, second = tmp_path / "first.nc", tmp_path / "second.nc"
+    _write_postprocessed_mrrpro(first, np.datetime64("2023-08-22T00:00:00"))
+    _write_postprocessed_mrrpro(
+        second, np.datetime64("2023-08-22T01:00:00"), range_gates=(5.0, 39.0, 75.0)
+    )
+    with pytest.raises(ValueError, match=r"join='exact'.*range"):
+        read_mrr([first, second])
+
+
+def test_mrr_collection_checks_static_doppler_axis_values(tmp_path):
+    first, second = tmp_path / "first.nc", tmp_path / "second.nc"
+    _write_postprocessed_mrrpro(first, np.datetime64("2023-08-22T00:00:00"), method="spc")
+    _write_postprocessed_mrrpro(second, np.datetime64("2023-08-22T01:00:00"), method="spc")
+    with read_mrr([first, second]) as result:
+        np.testing.assert_array_equal(result.spectrum_Doppler_velocity.values, (-1.0, 1.0))
+        assert result.sizes["time"] == 4
+
+    _write_postprocessed_mrrpro(
+        second, np.datetime64("2023-08-22T01:00:00"), method="spc", doppler_axis=(-2.0, 2.0)
+    )
+    with pytest.raises(ValueError, match=r"incompatible spectrum_Doppler_velocity.*first\.nc.*second\.nc"):
+        read_mrr([first, second])
+
+
+def test_mrr_collection_preserves_time_dependent_doppler_axes(tmp_path):
+    first, second = tmp_path / "first.nc", tmp_path / "second.nc"
+    first_axis = [(-1.0, 1.0), (-2.0, 2.0)]
+    second_axis = [(-3.0, 3.0), (-4.0, 4.0)]
+    _write_postprocessed_mrrpro(
+        first, np.datetime64("2023-08-22T00:00:00"), method="spc", doppler_axis=first_axis
+    )
+    _write_postprocessed_mrrpro(
+        second, np.datetime64("2023-08-22T01:00:00"), method="spc", doppler_axis=second_axis
+    )
+    with read_mrr([second, first]) as result:
+        np.testing.assert_array_equal(result.spectrum_Doppler_velocity.values, first_axis + second_axis)
+
+
 def test_rejects_mixed_postprocessing_methods(tmp_path):
     mom = tmp_path / "TAMUCC_c01_mom_20230822_00.nc"
     spc = tmp_path / "TAMUCC_c01_spc_20230822_01.nc"
@@ -247,12 +357,10 @@ def test_rejects_mixed_postprocessing_methods(tmp_path):
 
 
 def test_reads_real_postprocessed_mrrpro_day_when_available():
-    source = Path(
-        "/Volumes/36TB/MRR/TAMU-CC/reprocessed/nc_files/"
-        "nc_files_c01_mom/2023/08/22"
-    )
-    if not source.is_dir():
-        pytest.skip("C. Williams MRRPro sample directory is not mounted")
+    configured = os.environ.get("GV_TOOLS_TEST_MRR_MOM_DIR")
+    if not configured:
+        pytest.skip("set GV_TOOLS_TEST_MRR_MOM_DIR to the reference moment day")
+    source = Path(configured).expanduser().resolve()
 
     result = read_mrr(source)
 
@@ -270,13 +378,12 @@ def test_reads_real_postprocessed_mrrpro_day_when_available():
 
 
 def test_reads_real_spectral_mrrpro_file_when_available():
-    directory = Path(
-        "/Volumes/36TB/MRR/TAMU-CC/reprocessed/nc_files/"
-        "nc_files_c01_spc/2023/08/22"
-    )
+    configured = os.environ.get("GV_TOOLS_TEST_MRR_SPC_DIR")
+    if not configured:
+        pytest.skip("set GV_TOOLS_TEST_MRR_SPC_DIR to the reference spectral day")
+    directory = Path(configured).expanduser().resolve()
     sources = sorted(directory.glob("*.nc"))
-    if not sources:
-        pytest.skip("C. Williams spectral MRRPro sample is not mounted")
+    assert sources, "expected reference spectral NetCDF files"
 
     result = read_mrr(sources[0])
 

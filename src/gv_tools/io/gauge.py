@@ -183,7 +183,7 @@ def read_gauge(
     if errors:
         warnings.warn("skipped input files: " + "; ".join(errors), RuntimeWarning, stacklevel=2)
     frame = pd.DataFrame(observations)
-    key = ["timestamp", "measurement", "value", "unit", "quality"]
+    key = ["timestamp", "station_name", "measurement", "value", "unit", "quality"]
     duplicates = int(frame.duplicated(key).sum())
     frame = frame.drop_duplicates(key, keep="first")
     frame = frame.set_index("timestamp").sort_index(kind="stable")
@@ -387,7 +387,8 @@ def tipping_bucket_rain(
     ----------
     observations
         The DataFrame returned by :func:`read_gauge` (index ``timestamp``,
-        columns ``measurement`` and ``value``).
+        columns ``measurement`` and ``value``). Convert one station at a time.
+        Nonfinite, negative, and fractional tip counts are flagged and omitted.
     tip_depth_mm
         Rain depth of one tip in mm (the gauge's calibration, e.g. 0.254 for
         a 0.01 in bucket). Required: GV Tools never assumes a bucket size.
@@ -440,6 +441,10 @@ def tipping_bucket_rain(
     """
     if not isinstance(observations, pd.DataFrame) or "measurement" not in observations or "value" not in observations:
         raise TypeError("observations must be the DataFrame returned by read_gauge")
+    if "station_name" in observations:
+        stations = observations["station_name"].dropna().str.strip().str.casefold()
+        if stations[stations.ne("")].nunique() > 1:
+            raise ValueError("convert one gauge station at a time; select a single station before computing rain")
     tip_depth_mm = float(tip_depth_mm)
     if not np.isfinite(tip_depth_mm) or tip_depth_mm <= 0:
         raise ValueError("tip_depth_mm must be a positive depth in mm")
@@ -451,22 +456,34 @@ def tipping_bucket_rain(
         raise ValueError("freq must be positive")
     names = _tip_measurements(observations, measurements)
     rate_limit = float(max_rate_mm_h) if max_rate_mm_h is not None else 300.0
+    if not np.isfinite(rate_limit) or rate_limit <= 0:
+        raise ValueError("max_rate_mm_h must be positive and finite or None")
+    if counter_max is not None and (not isinstance(counter_max, (int, np.integer)) or counter_max < 1):
+        raise ValueError("counter_max must be a positive integer or None")
 
     # Pass 1: one (begin, end, tips) interval per report, per measurement.
     reports: dict[str, dict] = {}
     for name in names:
         rows = pd.to_numeric(observations.loc[observations["measurement"].eq(name), "value"], errors="coerce")
-        rows = rows.dropna().sort_index(kind="stable")
+        rows = rows.sort_index(kind="stable")
+        values = rows.to_numpy(dtype=float, na_value=np.nan)
+        seconds = rows.index.values.astype("datetime64[ns]").astype(np.int64) / 1e9
+        valid = np.isfinite(values) & (values >= 0) & (values == np.floor(values))
+        if mode == "cumulative" and counter_max is not None:
+            valid &= values <= counter_max
+        invalid_times = seconds[~valid]
+        rows = rows.iloc[valid]
         duplicated = rows.index.duplicated(keep="first")
         rows = rows.loc[~duplicated]
         if rows.empty:
-            raise ValueError(f"measurement {name!r} has no numeric records")
+            raise ValueError(f"measurement {name!r} has no valid tip-count records")
+        source_first, source_last = seconds[0], seconds[-1]
         seconds = rows.index.values.astype("datetime64[ns]").astype(np.int64) / 1e9
         values = rows.to_numpy(dtype=float)
-        glitch_times = np.empty(0)
+        glitch_times = invalid_times
         if mode == "cumulative":
             keep = _glitch_free(values, seconds, int(glitch_window), rate_limit / 3600.0 / tip_depth_mm)
-            glitch_times = seconds[~keep]
+            glitch_times = np.concatenate((glitch_times, seconds[~keep]))
             seconds, values = seconds[keep], values[keep]
         spacing = np.diff(seconds)
         typical = float(np.median(spacing)) if spacing.size else step
@@ -501,9 +518,12 @@ def tipping_bucket_rain(
             "intervals": intervals, "glitch_times": glitch_times, "typical": typical,
             "records": int(rows.size), "duplicates": int(duplicated.sum()),
             "glitches": int(glitch_times.size), "resets": resets, "wraps": wraps, "jumps": jumps,
-            "first": seconds[0], "last": seconds[-1],
+            "first": source_first, "last": source_last,
         }
-    starts = [item["intervals"][0][0] if item["intervals"] else item["first"] for item in reports.values()]
+    starts = [
+        min(item["first"], item["intervals"][0][0]) if item["intervals"] else item["first"]
+        for item in reports.values()
+    ]
     ends = [item["last"] for item in reports.values()]
     first_bin = int(np.floor(min(starts) / step))
     last_bin = int(np.floor((max(ends) - 1e-6) / step))
@@ -531,8 +551,6 @@ def tipping_bucket_rain(
         gaps = multi = 0
         for begin, end, count, reset in item["intervals"]:
             target = position(end - 1e-6)
-            if reset:
-                flags[target] |= FLAG_COUNTER_RESET
             low = int(np.floor((begin - step / 2) / step)) + 1 - first_bin  # bins whose centre lies in (begin, end]
             high = int(np.floor((end - step / 2) / step)) - first_bin
             low, high = max(low, 0), min(high, size - 1)
@@ -550,6 +568,7 @@ def tipping_bucket_rain(
                 tips[target] += count + moved
                 observed[target] = no_rate[target] = True
                 flags[target] |= FLAG_AFTER_GAP
+                where = target
             elif high < low:  # the report lies inside one interval: use its centre
                 where = position((begin + end) / 2)
                 tips[where] += count
@@ -557,8 +576,10 @@ def tipping_bucket_rain(
             elif high == low:
                 tips[low] += count
                 observed[low] = True
+                where = low
             elif count == 0:
                 observed[low:high + 1] = True  # no tip in any of them
+                where = high
             else:
                 multi += 1
                 moved = tips[low:high].sum()
@@ -567,6 +588,9 @@ def tipping_bucket_rain(
                 tips[high] += count + moved
                 observed[high] = no_rate[high] = True
                 flags[high] |= FLAG_MULTI_INTERVAL
+                where = high
+            if reset:
+                flags[where] |= FLAG_COUNTER_RESET
         for moment in item["glitch_times"]:
             flags[position(moment)] |= FLAG_GLITCH_REMOVED
         valid = observed & ~unknown

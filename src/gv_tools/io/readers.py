@@ -171,39 +171,39 @@ def _parsivel_file_day(path: Path) -> str:
     return stamp.strftime("%Y-%m-%d")
 
 
-def _metadata(metadata, *, instrument_id, instrument_type, site_id, manufacturer, model, timezone, metadata_options):
-    values = dict(
-        instrument_id=instrument_id, instrument_type=instrument_type, site_id=site_id,
-        manufacturer=manufacturer, model=model, timezone=timezone, **metadata_options,
-    )
+def _metadata(metadata, *, defaults, **options):
+    values = defaults.copy()
+    values.update({key: value for key, value in options.items() if value is not None})
     if metadata is None:
         return InstrumentMetadata(**values)
-    return replace(metadata, **{key: value for key, value in values.items() if value is not None})
+    for key in defaults:
+        current = getattr(metadata, key)
+        if current and options.get(key) is None:
+            values[key] = current
+    return replace(metadata, **values)
 
 
-def _rm_young_adapter(files, *, metadata=None, instrument_id=None, site_id=None, timezone="UTC", **metadata_options):
-    info = _metadata(metadata, instrument_id=instrument_id or _infer_aio_id(files),
-                     instrument_type="weather_station", site_id=site_id or "WFF",
-                     manufacturer="R.M. Young", model="All-in-One", timezone=timezone,
-                     metadata_options=metadata_options)
+def _rm_young_adapter(files, *, metadata=None, **options):
+    defaults = dict(instrument_id=_infer_aio_id(files), instrument_type="weather_station",
+                    site_id="WFF", manufacturer="R.M. Young", model="All-in-One")
+    info = _metadata(metadata, defaults=defaults, **options)
     return create_adapter("rm_young_aio", info)
 
 
-def _lufft_adapter(files, *, metadata=None, instrument_id=None, site_id=None, timezone="UTC", **metadata_options):
+def _lufft_adapter(files, *, metadata=None, **options):
     identifiers = {match.group("id").upper() for path in files if (match := _LUFFT_WS800.search(path.name))}
-    identifier = instrument_id or _single_inferred(identifiers, "Lufft WS800 instrument")
-    info = _metadata(metadata, instrument_id=identifier, instrument_type="weather_station",
-                     site_id=site_id or "WFF", manufacturer="OTT HydroMet",
-                     model="Lufft WS800", timezone=timezone, metadata_options=metadata_options)
+    defaults = dict(instrument_id=_single_inferred(identifiers, "Lufft WS800 instrument"),
+                    instrument_type="weather_station", site_id="WFF",
+                    manufacturer="OTT HydroMet", model="Lufft WS800")
+    info = _metadata(metadata, defaults=defaults, **options)
     return create_adapter("lufft_ws800", info)
 
 
-def _metone_adapter(files, *, metadata=None, instrument_id=None, site_id=None, timezone="UTC", **metadata_options):
-    site = site_id or _infer_metone_site(files)
-    info = _metadata(metadata, instrument_id=instrument_id or f"AIO_{site}",
-                     instrument_type="weather_station", site_id=site,
-                     manufacturer="Met One", model="AIO", timezone=timezone,
-                     metadata_options=metadata_options)
+def _metone_adapter(files, *, metadata=None, **options):
+    site = _infer_metone_site(files)
+    defaults = dict(instrument_id=f"AIO_{site}", instrument_type="weather_station",
+                    site_id=site, manufacturer="Met One", model="AIO")
+    info = _metadata(metadata, defaults=defaults, **options)
     return create_adapter("metone_aio", info)
 
 
@@ -216,17 +216,16 @@ def _aio_adapter(files, **metadata_options):
     return _metone_adapter(files, **metadata_options)
 
 
-def _parsivel_adapter(files, *, metadata=None, instrument_id=None, site_id="WFF", timezone="UTC", source_platform="auto", **metadata_options):
+def _parsivel_adapter(files, *, metadata=None, source_platform="auto", **options):
     detected_identifier = _infer_parsivel_id(files)
-    identifier = instrument_id or detected_identifier
-    if identifier.casefold() != detected_identifier.casefold():
+    defaults = dict(instrument_id=detected_identifier, instrument_type="disdrometer",
+                    site_id="WFF", manufacturer="OTT HydroMet", model="Parsivel2")
+    info = _metadata(metadata, defaults=defaults, **options)
+    if info.instrument_id.casefold() != detected_identifier.casefold():
         raise ValueError(
-            f"instrument_id {instrument_id!r} does not match filenames for "
+            f"instrument_id {info.instrument_id!r} does not match filenames for "
             f"{detected_identifier!r}"
         )
-    info = _metadata(metadata, instrument_id=identifier, instrument_type="disdrometer",
-                     site_id=site_id, manufacturer="OTT HydroMet", model="Parsivel2",
-                     timezone=timezone, metadata_options=metadata_options)
     return create_adapter("parsivel", info, source_platform=source_platform)
 
 
@@ -269,24 +268,42 @@ def _merge_raw(products):
         if spectra:
             spectrum = xr.concat(spectra, dim="time").sortby("time")
             spectrum = spectrum.isel(time=~spectrum.indexes["time"].duplicated(keep="first"))
+        headers = [item.headers for item in products if item.headers is not None]
+        header = _merge_frame(headers) if headers else None
         return RawParsivelProduct(
             parameters,
             psd,
             _merge_frame([item.moments for item in products]),
             spectrum,
+            header,
         )
     raise TypeError(f"unsupported raw product type: {type(first).__name__}")
 
 
 def _merge_datasets(datasets, files):
-    merged = datasets[0] if len(datasets) == 1 else xr.concat(
-        datasets, dim="time", data_vars="all", coords="minimal", compat="override",
+    packet_names = sorted({
+        name for dataset in datasets for name, variable in dataset.data_vars.items()
+        if variable.dims == ("packet_time",)
+    })
+    packet_parts = [dataset[packet_names] for dataset in datasets if packet_names and "packet_time" in dataset.dims]
+    minute_parts = [dataset.drop_vars(packet_names, errors="ignore") for dataset in datasets]
+    merged = minute_parts[0] if len(minute_parts) == 1 else xr.concat(
+        minute_parts, dim="time", data_vars="all", coords="minimal", compat="override",
         join="outer", combine_attrs="override",
     ).sortby("time")
+    if packet_parts:
+        packets = xr.concat(packet_parts, dim="packet_time", data_vars="all", coords="minimal").sortby("packet_time")
+        packets = packets.isel(packet_time=~packets.indexes["packet_time"].duplicated(keep="first"))
+        merged = xr.merge([merged, packets], compat="override")
     if merged.indexes["time"].has_duplicates:
         merged = merged.isel(time=~merged.indexes["time"].duplicated(keep="first"))
-    if "source_files" not in merged.attrs:
-        merged.attrs["source_files"] = ", ".join(path.name for path in files)
+    source_names = dict.fromkeys(
+        name.strip()
+        for dataset in datasets
+        for name in dataset.attrs.get("source_files", "").split(",")
+        if name.strip()
+    )
+    merged.attrs["source_files"] = ", ".join(source_names or [path.name for path in files])
     return merged
 
 
@@ -302,17 +319,25 @@ def _discover_parsivel(adapter, files):
 
 
 def _continuous_parsivel(dataset: xr.Dataset) -> xr.Dataset:
-    """Trim to the first/last minute with telegrams and fill skipped days as missing."""
+    """Use the span of received telegrams and fill skipped days as missing."""
     if "telegram_count" not in dataset:
         return dataset
-    observed = np.flatnonzero(dataset.telegram_count.values > 0)
-    if observed.size == 0:
-        raise ValueError("the supplied Parsivel files contain no valid telegrams")
-    times = dataset.indexes["time"]
-    grid = pd.date_range(times[observed[0]], times[observed[-1]], freq="1min")
+    grid = pd.date_range(dataset.attrs["received_minute_start"], dataset.attrs["received_minute_end"], freq="1min")
     fill = {"telegram_count": 0, "sample_duration": 0.0}
+    for name, variable in dataset.data_vars.items():
+        if variable.dims != ("time",):
+            continue
+        if variable.dtype.kind in {"O", "U", "S"}:
+            fill[name] = ""
+        elif variable.dtype.kind in {"i", "u"} and "missing_value" in variable.attrs:
+            # An integer code (header_precipitation_id) keeps its dtype and its own missing value.
+            fill[name] = variable.attrs["missing_value"]
     trimmed = dataset.reindex(time=grid, fill_value={**{name: np.nan for name in dataset.data_vars}, **fill})
     trimmed["telegram_count"] = trimmed.telegram_count.astype("int32")
+    for name in fill:
+        original = dataset[name].dtype if name in dataset else None
+        if original is not None and original.kind in {"i", "u"} and trimmed[name].dtype != original:
+            trimmed[name] = trimmed[name].astype(original)
     return trimmed
 
 
@@ -372,15 +397,15 @@ def read_ws800_full(files, *, XARRAY=False, **options):
         raise ValueError("files are not recognized PIERS Lufft WS800 CSVs")
     adapter_options = _take_adapter_options(options)
     adapter = _lufft_adapter(paths, **adapter_options)
+    product = _merge_raw(_read_all(adapter, paths, "read_raw", **options))
     if XARRAY:
-        datasets = _read_all(adapter, paths, "read", **options)
-        return _merge_datasets(datasets, paths)
-    products = _read_all(adapter, paths, "read_raw", **options)
-    frame = ws800_dataframe(_merge_frame([item.observations for item in products]))
+        return adapter.normalize(
+            product.observations, source_files=product.source_files,
+            rejected_rows=product.rejected_rows, duplicate_rows=product.duplicate_rows,
+        )
+    frame = ws800_dataframe(product.observations)
     frame.attrs.update(adapter.metadata.to_attrs())
-    frame.attrs["source_files"] = ", ".join(
-        dict.fromkeys(name for item in products for name in item.source_files)
-    )
+    frame.attrs["source_files"] = ", ".join(product.source_files)
     return frame
 
 
@@ -413,7 +438,9 @@ def read_parsivel_raw(files, **options):
 
     Decoder options (``start_date``, ``end_date``, ``classes``,
     ``fall_speed``, ``velocity_filter``, ``max_diameter_mm``,
-    ``telegram_interval_s``) are forwarded to the decoder.
+    ``telegram_interval_s``, ``include_spectrum``, ``include_header``,
+    ``synop_unknown_drop_threshold`` and ``max_sensor_status``)
+    are forwarded to the decoder.
     """
     paths = _parsivel_files(files)
     adapter_options = _take_adapter_options(options, parsivel=True)
@@ -433,8 +460,10 @@ def read_parsivel(files, **options):
     ``"legacy"``), ``fall_speed`` (``"measured"`` or ``"theoretical"``),
     ``velocity_filter``, ``max_diameter_mm``, ``telegram_interval_s``,
     ``time_binning`` (``"centre"`` or ``"stamp"``), ``strict_fields``,
-    ``spectrum_offset`` and ``include_spectrum`` are forwarded to
-    :func:`gv_tools._parsivel.iter_days`. To get one complete day, pass that
+    ``spectrum_offset``, ``include_spectrum``, ``include_header``,
+    ``synop_unknown_drop_threshold`` and ``max_sensor_status`` (NASA
+    APU/PIERS telegrams whose sensor status is above it, default 1, are left
+    out) are forwarded to :func:`gv_tools._parsivel.iter_days`. To get one complete day, pass that
     day's files and the next day's first files (they hold its last minutes)
     with ``start_date`` and ``end_date`` set to the day.
     """

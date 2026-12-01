@@ -364,6 +364,666 @@ def test_telegram_with_wrong_header_field_count_is_rejected(header_fields):
     assert shifted[0][1][21 * 32 + 12] == 9
 
 
+def test_nasa_apu_header_is_decoded_without_shifting_spectrum():
+    values = spectrum({(12, 21): 30})
+    body = "APU07,0,016,00030,0000.688,21.82,13639,61,62," + ",".join(
+        f"{value:03d}" for value in values
+    ) + ","
+    telegrams, rejected = P.parse_telegram_line(
+        "20261003220000;" + body, include_header=True
+    )
+    assert rejected == 0
+    epoch, counts, header = telegrams[0]
+    assert pd.Timestamp(epoch, unit="s") == pd.Timestamp("2026-10-03 22:00:00")
+    assert counts[21 * 32 + 12] == 30
+    assert header == P.NASAApuTelegramHeader(
+        station_id="APU07",
+        sensor_status=0,
+        sensor_temperature_c=16,
+        particle_count=30,
+        rain_intensity_mm_h=0.688,
+        radar_reflectivity_dbz=21.82,
+        visibility_m=13639,
+        synop_wawa_4680=61,
+        synop_ww_4677=62,
+    )
+
+
+def test_nasa_apu_header_validation_rejects_bad_status():
+    body = "APU07,4,016,00000,0000.000,-9.99,20000,00,00," + ",".join(["000"] * 1024)
+    assert P.parse_telegram_line(
+        "20261003220000;" + body, include_header=True
+    ) == ([], 1)
+
+
+def test_piers_station_identifier_is_accepted_in_nasa_modified_header():
+    body = "PIERS0034,0,019,00000,0000.000,-9.99,19996,00,00," + ",".join(["000"] * 1024) + ","
+    telegrams, rejected = P.parse_telegram_line(
+        "20250104000005;" + body, include_header=True
+    )
+    assert rejected == 0
+    assert telegrams[0][2].station_id == "PIERS0034"
+
+
+@pytest.mark.parametrize("source_kind", ["single_packet", "daily_csv", "daily_archive"])
+def test_piers_packet_and_daily_header_precipitation_ids(tmp_path, source_kind):
+    values = ",".join(["000"] * 1024)
+    specifications = (
+        # seconds, particles, wawa, ww, expected category ID
+        (5, 0, 0, 0, 10),
+        (65, 1, 61, 61, 20),
+        (125, 1, 67, 68, 30),
+        (185, 1, 71, 73, 40),
+        (245, 1, 89, 90, 50),
+        (305, 11, 0, 0, 99),
+    )
+    lines = []
+    for seconds, particles, wawa, ww, _ in specifications:
+        moment = datetime(2025, 1, 4) + timedelta(seconds=seconds)
+        lines.append(
+            f"{moment:%Y%m%d%H%M%S};PIERS0034,0,019,{particles:05d},"
+            f"0000.000,-9.99,20000,{wawa:02d},{ww:02d},{values},"
+        )
+    if source_kind == "single_packet":
+        source = tmp_path / "PIERS0034_Parsivel_20250104000005.csv"
+        source.write_text("\n".join(lines) + "\n")
+    elif source_kind == "daily_csv":
+        source = tmp_path / "PIERS0034_Parsivel_20250104_daily.csv"
+        source.write_text("\n".join(lines) + "\n")
+    else:
+        source = write_zip(
+            tmp_path / "PIERS0034_Parsivel_20250104_daily.zip",
+            "PIERS0034_Parsivel_20250104_daily.csv",
+            lines,
+        )
+
+    options = dict(
+        start_date="2025-01-04", end_date="2025-01-04",
+        include_header=True, telegram_interval_s=10, time_binning="stamp",
+        synop_unknown_drop_threshold=10,
+    )
+    raw = gv_tools.io.read_parsivel_raw([source], **options)
+    observed = raw.parameters.loc[raw.parameters["Header Station ID"] != ""]
+    assert observed["Header Precipitation ID"].tolist() == [
+        item[-1] for item in specifications
+    ]
+    assert observed["Header Precipitation ID"].dtype == np.dtype("int16")
+
+    dataset = gv_tools.io.read_parsivel([source], **options)
+    assert dataset.header_precipitation_id.values.tolist() == [
+        item[-1] for item in specifications
+    ]
+    assert dataset.header_precipitation_id.dtype == np.dtype("int16")
+    assert dataset.packet_station_id.values.tolist() == ["PIERS0034"] * 6
+
+
+def test_nasa_apu_headers_have_native_and_one_minute_products(tmp_path):
+    values = spectrum({(12, 21): 30})
+    specifications = (
+        # second, status, temp, particles, rain, dBZ, visibility, wawa, ww
+        (10, 0, 10, 1, 1.0, 10.0, 1000, 61, 61),
+        (20, 2, 20, 2, 3.0, 20.0, 3000, 71, 71),
+        (70, 0, 30, 4, 5.0, 30.0, 5000, 89, 90),
+        (130, 0, 20, 1, 0.2, 5.0, 8000, 71, 73),
+        (190, 0, 20, 0, 0.0, -9.99, 20000, 0, 0),
+        (250, 0, 20, 2, 0.4, 8.0, 7000, 52, 53),
+    )
+    lines = []
+    for second, status, temperature, particles, rain, dbz, visibility, wawa, ww in specifications:
+        moment = pd.Timestamp("2026-10-03 22:00:00") + pd.Timedelta(seconds=second)
+        header = (
+            f"APU07,{status},{temperature:03d},{particles:05d},{rain:08.3f},"
+            f"{dbz:.2f},{visibility:05d},{wawa:02d},{ww:02d}"
+        )
+        lines.append(
+            f"{moment:%Y%m%d%H%M%S};{header}," + ",".join(f"{value:03d}" for value in values) + ","
+        )
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(lines) + "\n")
+
+    # max_sensor_status=3 uses the status-2 packet too, so every packet is averaged.
+    raw = gv_tools.io.read_parsivel_raw(
+        [source], include_header=True, telegram_interval_s=10, time_binning="stamp",
+        max_sensor_status=3,
+    )
+    assert raw.headers is not None
+    assert raw.headers.shape[0] == 6
+    assert raw.headers.iloc[0]["station_id"] == "APU07"
+    assert raw.headers.iloc[0]["sensor_temperature_c"] == 10
+    assert raw.headers.iloc[0]["synop_wawa_4680_description"] == "Light rain"
+
+    first = raw.parameters.loc["2026-10-03 22:00:00"]
+    assert first["Header Station ID"] == "APU07"
+    assert first["Header Sensor Status"] == 2  # the highest packet status (0 and 2)
+    assert first["Header Sensor Temperature"] == 15
+    assert first["Header Particle Count"] == 3
+    assert first["Header Precipitation Rate"] == 2
+    assert first["Header Radar Reflectivity"] == pytest.approx(17.4036269)
+    assert first["Header Visibility"] == 2000
+    assert first["Header Precipitation Type"] == "Mixed"
+    assert first["Header Precipitation ID"] == 30
+    assert raw.parameters["Header Precipitation ID"].dtype == np.dtype("int16")
+    assert (raw.parameters["Header Precipitation ID"] == -1).sum() == 1435
+
+    dataset = gv_tools.io.read_parsivel(
+        [source], include_header=True, telegram_interval_s=10, time_binning="stamp",
+        max_sensor_status=3,
+    )
+    assert dataset.sizes["packet_time"] == 6
+    assert dataset.header_precipitation_type.values.tolist() == [
+        "Mixed", "Hail", "Snow", "No Precip", "Liquid"
+    ]
+    assert dataset.header_precipitation_id.values.tolist() == [30, 50, 40, 10, 20]
+    assert dataset.header_precipitation_id.dtype == np.dtype("int16")
+    assert dataset.header_precipitation_id.attrs["flag_values"].tolist() == [10, 20, 30, 40, 50, 99]
+    assert dataset.header_precipitation_id.attrs["missing_value"] == -1
+    assert dataset.packet_synop_wawa_code.values.tolist() == [61, 71, 89, 71, 0, 52]
+    assert dataset.packet_synop_ww_code.values.tolist() == [61, 71, 90, 73, 0, 53]
+
+
+def test_header_rate_and_reflectivity_weight_each_packet_duration():
+    headers = [
+        P.NASAApuTelegramHeader("APU07", 0, 10, 1, 0.0, 10.0, 1000, 61, 61),
+        P.NASAApuTelegramHeader("APU07", 0, 20, 2, 12.0, 20.0, 3000, 61, 61),
+    ]
+    result = P.minute_header_dataframe(
+        np.array([0, 0]), np.array([0, 2]), headers, np.array([10.0, 30.0])
+    ).iloc[0]
+    assert result["Header Precipitation Rate"] == pytest.approx(9.0)
+    assert result["Header Radar Reflectivity"] == pytest.approx(10 * math.log10(77.5))
+    assert result["Header Particle Count"] == 3
+    assert result["Header Sensor Temperature"] == 15
+    assert result["Header Visibility"] == 2000
+
+
+@pytest.mark.parametrize("table", [4680, 4677])
+def test_ott_synop_codes_87_and_88_are_soft_hail(table):
+    assert P.interpret_synop_code(87, table) == "Light soft hail"
+    assert P.interpret_synop_code(88, table) == "Moderate or heavy soft hail"
+
+
+@pytest.mark.parametrize(
+    ("wawa", "ww", "expected"),
+    [
+        ([0], [0], "No Precip"),
+        ([51, 61], [53, 63], "Liquid"),
+        ([67], [68], "Mixed"),
+        ([61], [71], "Mixed"),
+        ([71], [73], "Snow"),
+        ([89], [90], "Hail"),
+        ([87], [88], "Hail"),
+        ([64], [66], "Mixed"),
+        ([71], [90], "Mixed"),
+    ],
+)
+def test_combined_synop_precipitation_type(wawa, ww, expected):
+    assert P.combined_synop_precipitation_type(wawa, ww) == expected
+
+
+def test_no_precip_with_more_than_user_threshold_is_unknown(tmp_path):
+    values = ",".join(["000"] * 1024)
+    source = tmp_path / "apu07_2026100322.csv"
+    # A complete minute: six 10 s packets holding 11 particles in all.
+    source.write_text(
+        "\n".join(
+            f"202610032200{second:02d};APU07,0,016,{count:05d},0000.000,-9.99,20000,00,00,{values},"
+            for second, count in zip(range(0, 60, 10), (2, 2, 2, 2, 2, 1))
+        ) + "\n"
+    )
+
+    common = dict(
+        include_header=True, telegram_interval_s=10, time_binning="stamp"
+    )
+    disabled = gv_tools.io.read_parsivel([source], **common)
+    boundary = gv_tools.io.read_parsivel(
+        [source], synop_unknown_drop_threshold=11, **common
+    )
+    unknown = gv_tools.io.read_parsivel(
+        [source], synop_unknown_drop_threshold=10, **common
+    )
+
+    assert disabled.header_precipitation_type.item() == "No Precip"
+    assert boundary.header_precipitation_type.item() == "No Precip"
+    assert unknown.header_particle_count.item() == 11
+    assert unknown.header_precipitation_type.item() == "Unknown"
+    assert unknown.header_precipitation_id.item() == 99
+    assert unknown.attrs["synop_unknown_drop_threshold"] == 10
+
+
+@pytest.mark.parametrize("threshold", [-1, 1.5, True, np.bool_(True), np.inf, "not-a-number"])
+def test_unknown_drop_threshold_must_be_non_negative_integer(tmp_path, threshold):
+    with pytest.raises(ValueError, match="non-negative integer"):
+        P.run(
+            tmp_path, include_header=True,
+            synop_unknown_drop_threshold=threshold,
+        )
+
+
+def test_unknown_drop_threshold_requires_header_output(tmp_path):
+    with pytest.raises(ValueError, match="requires include_header=True"):
+        P.run(tmp_path, synop_unknown_drop_threshold=10)
+
+
+def test_nasa_apu_station_identifier_must_be_constant(tmp_path):
+    values = ",".join(["000"] * 1024)
+    lines = [
+        f"202610032200{second:02d};{station},0,016,00000,0000.000,-9.99,20000,00,00,{values},"
+        for second, station in ((0, "APU07"), (10, "APU08"))
+    ]
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="same in every packet"):
+        gv_tools.io.read_parsivel_raw(
+            [source], include_header=True, telegram_interval_s=10, time_binning="stamp"
+        )
+
+
+def test_nasa_apu_packet_arrays_merge_across_days(tmp_path):
+    values = ",".join(["000"] * 1024)
+    files = []
+    for day in (3, 4):
+        source = tmp_path / f"apu07_202610{day:02d}22.csv"
+        source.write_text(
+            f"202610{day:02d}220010;APU07,0,016,00000,0000.000,-9.99,20000,00,00,{values},\n"
+        )
+        files.append(source)
+    raw = gv_tools.io.read_parsivel_raw(
+        files, include_header=True, telegram_interval_s=10, time_binning="stamp"
+    )
+    dataset = gv_tools.io.read_parsivel(
+        files, include_header=True, telegram_interval_s=10, time_binning="stamp"
+    )
+    assert raw.headers.index.tolist() == [
+        pd.Timestamp("2026-10-03 22:00:10"), pd.Timestamp("2026-10-04 22:00:10")
+    ]
+    assert dataset.sizes["packet_time"] == 2
+    assert dataset.packet_station_id.values.tolist() == ["APU07", "APU07"]
+    assert dataset.header_precipitation_type.sel(time="2026-10-04 22:00").item() == "No Precip"
+
+
+def _nasa_lines(rows, cells=RAIN):
+    """NASA APU telegrams: rows of (second after 22:00, status, temperature field, particles)."""
+    values = ",".join(f"{value:03d}" for value in spectrum(cells))
+    lines = []
+    for second, status, temperature, particles in rows:
+        moment = pd.Timestamp("2026-10-03 22:00:00") + pd.Timedelta(seconds=second)
+        lines.append(
+            f"{moment:%Y%m%d%H%M%S};APU07,{status},{temperature},{particles:05d},0002.500,30.00,"
+            f"15000,61,61,{values},"
+        )
+    return lines
+
+
+def test_telegrams_the_sensor_flags_unusable_are_left_out(tmp_path):
+    # OTT status 2 (glass covered) and 3 (laser damaged): no usable measurement.
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(_nasa_lines([
+        (10, 0, "016", 6), (20, 2, "016", 60), (30, 0, "016", 6),  # minute 22:00
+        (70, 3, "016", 6), (80, 2, "016", 6),                      # minute 22:01: nothing usable
+        (130, 1, "016", 6),                                         # minute 22:02: dirty but usable
+    ])) + "\n")
+    common = dict(telegram_interval_s=10, time_binning="stamp")
+    raw = gv_tools.io.read_parsivel_raw([source], include_header=True, **common)
+    parms = raw.parameters
+    assert parms.loc["2026-10-03 22:00", "Telegrams"] == 2
+    assert parms.loc["2026-10-03 22:00", "Sample_Seconds"] == 20
+    assert parms.loc["2026-10-03 22:01", "Telegrams"] == 0
+    assert np.isnan(parms.loc["2026-10-03 22:01", "Rain"])  # missing, not dry
+    assert parms.loc["2026-10-03 22:02", "Telegrams"] == 1
+    assert parms.attrs["unusable_status_telegrams"] == 3
+    assert parms.attrs["telegrams"] == int(parms["Telegrams"].sum()) == 3
+    # the header products use the same telegrams; the status still shows the fault
+    assert parms.loc["2026-10-03 22:00", "Header Particle Count"] == 12
+    assert parms.loc["2026-10-03 22:00", "Header Sensor Status"] == 2
+    assert parms.loc["2026-10-03 22:01", "Header Sensor Status"] == 3
+    assert parms.loc["2026-10-03 22:02", "Header Sensor Status"] == 1
+    assert np.isnan(parms.loc["2026-10-03 22:01", "Header Particle Count"])
+    assert parms.loc["2026-10-03 22:01", "Header Precipitation ID"] == -1
+    assert raw.headers.shape[0] == 6  # every packet is still listed
+    # the same telegrams are left out without header products
+    plain = gv_tools.io.read_parsivel_raw([source], **common).parameters
+    pd.testing.assert_series_equal(plain["Telegrams"], parms["Telegrams"])
+    pd.testing.assert_series_equal(plain["Rain"], parms["Rain"])
+    # max_sensor_status=3 (or None) uses every telegram, as 0.70.0 did
+    for every in (3, None):
+        everything = gv_tools.io.read_parsivel_raw([source], max_sensor_status=every, **common).parameters
+        assert int(everything["Telegrams"].sum()) == 6
+        assert everything.attrs["unusable_status_telegrams"] == 0
+    stricter = gv_tools.io.read_parsivel_raw([source], max_sensor_status=0, **common).parameters
+    assert int(stricter["Telegrams"].sum()) == 2
+    dataset = gv_tools.io.read_parsivel([source], include_header=True, **common)
+    assert dataset.attrs["unusable_status_telegrams"] == 3
+    assert dataset.attrs["max_sensor_status"] == 1
+    assert dataset.telegram_count.sel(time="2026-10-03 22:01").item() == 0
+
+
+@pytest.mark.parametrize("with_headers", [False, True])
+@pytest.mark.parametrize("middle_status", [0, 3])
+def test_fault_only_minutes_define_the_received_span(tmp_path, with_headers, middle_status):
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(_nasa_lines([
+        (10, 2, "016", 6), (70, middle_status, "016", 6), (130, 3, "bad", 6),
+    ])) + "\n")
+    dataset = gv_tools.io.read_parsivel(
+        [source], include_header=with_headers, telegram_interval_s=10, time_binning="stamp",
+    )
+    assert dataset.indexes["time"].equals(pd.date_range("2026-10-03 22:00", periods=3, freq="min"))
+    assert dataset.telegram_count.values.tolist() == [0, int(middle_status == 0), 0]
+    assert np.isnan(dataset.precipitation_rate.values[[0, 2]]).all()
+    assert dataset.attrs["received_minute_start"] == "2026-10-03T22:00:00"
+    assert dataset.attrs["received_minute_end"] == "2026-10-03T22:02:00"
+    if with_headers:
+        assert dataset.header_sensor_status.values.tolist() == [2, middle_status, 3]
+        assert dataset.packet_sensor_status.values.tolist() == [2, middle_status]
+
+
+def test_legacy_three_field_nasa_telegram_status(tmp_path):
+    source = tmp_path / "apu07_2026100322.csv"
+    lines = [
+        ",".join(line.split(",")[:3] + line.split(",")[9:])
+        for line in _nasa_lines([(10, 2, "016", 6), (70, 0, "016", 6)])
+    ]
+    source.write_text("\n".join(lines) + "\n")
+    dataset = gv_tools.io.read_parsivel(
+        [source], spectrum_offset=3, telegram_interval_s=10, time_binning="stamp",
+    )
+    assert dataset.telegram_count.values.tolist() == [0, 1]
+    assert dataset.attrs["unusable_status_telegrams"] == 1
+
+
+@pytest.mark.parametrize("value", [-1, 4, 1.5, True, "1"])
+def test_max_sensor_status_must_be_a_status(tmp_path, value):
+    with pytest.raises(ValueError, match="max_sensor_status"):
+        P.run(tmp_path, max_sensor_status=value)
+
+
+def test_header_products_need_the_nasa_layout(tmp_path):
+    with pytest.raises(ValueError, match="spectrum_offset=9"):
+        P.run(tmp_path, include_header=True, spectrum_offset=10)
+
+
+def test_a_header_that_does_not_decode_keeps_its_spectrum(tmp_path):
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(_nasa_lines([
+        (10, 0, "016", 6), (20, 0, "2x1", 6), (30, 0, "250", 6), (70, 0, "018", 6),
+    ])) + "\n")
+    common = dict(telegram_interval_s=10, time_binning="stamp")
+    with_headers = gv_tools.io.read_parsivel_raw([source], include_header=True, **common)
+    without = gv_tools.io.read_parsivel_raw([source], **common)
+    # asking for header products does not change the drop counts
+    for column in ("Telegrams", "Total Drops", "Rain", "Sample_Seconds"):
+        pd.testing.assert_series_equal(with_headers.parameters[column], without.parameters[column])
+    assert int(with_headers.parameters["Telegrams"].sum()) == 4
+    assert with_headers.parameters.attrs["invalid_header_telegrams"] == 2
+    assert with_headers.headers.shape[0] == 2  # only the headers that decoded
+    first = with_headers.parameters.loc["2026-10-03 22:00"]
+    assert first["Header Sensor Temperature"] == 16
+    assert first["Header Particle Count"] == 6
+    dataset = gv_tools.io.read_parsivel([source], include_header=True, **common)
+    assert dataset.attrs["invalid_header_telegrams"] == 2
+    assert dataset.sizes["packet_time"] == 2
+
+
+def test_an_intact_copy_supplies_a_header_or_status_the_first_copy_lacked(tmp_path):
+    # The daily file is read before the packet file holding the same telegrams.
+    intact = _nasa_lines([(10 * k, 0, "016", 6) for k in range(30)])
+    damaged = [text.replace(",15000,", ",,") if k % 3 == 0 else text for k, text in enumerate(intact)]
+    daily = tmp_path / "apu07_20261003_daily.csv"
+    packets = tmp_path / "apu07_2026100322.csv"
+    daily.write_text("\n".join(damaged) + "\n")
+    packets.write_text("\n".join(intact) + "\n")
+    raw = gv_tools.io.read_parsivel_raw(
+        [daily, packets], include_header=True, telegram_interval_s=10, time_binning="stamp"
+    )
+    assert raw.headers.shape[0] == 30
+    assert raw.parameters.attrs["invalid_header_telegrams"] == 0
+    assert raw.parameters.attrs["duplicate_telegrams"] == 30
+    assert set(raw.parameters.attrs["source_files"].split(", ")) == {daily.name, packets.name}
+    # the copy read first has no readable status; the intact copy says 2 (unusable)
+    covered = _nasa_lines([(10 * k, 2, "016", 6) for k in range(30)])
+    daily.write_text("\n".join(text.replace(";APU07,2,", ";APU07,,") for text in covered) + "\n")
+    packets.write_text("\n".join(covered) + "\n")
+    parms = P.run([daily, packets], telegram_interval_s=10)["2026-10-03"][0]
+    assert int(parms["Telegrams"].sum()) == 0
+    assert parms.attrs["unusable_status_telegrams"] == 30
+    assert set(parms.attrs["source_files"].split(", ")) == {daily.name, packets.name}
+
+
+@pytest.mark.parametrize("statuses", [(2, 0), (0, 2)])
+@pytest.mark.parametrize("stamp_difference", [0, 2])
+def test_duplicate_status_matches_filter_even_when_a_copy_has_a_bad_header(tmp_path, statuses, stamp_difference):
+    daily = tmp_path / "apu07_20261003_daily.csv"
+    packets = tmp_path / "apu07_2026100322.csv"
+    daily.write_text(_nasa_lines([(10, statuses[0], "bad", 6)])[0] + "\n")
+    packets.write_text(_nasa_lines([(10 + stamp_difference, statuses[1], "016", 6)])[0] + "\n")
+    options = dict(telegram_interval_s=10, time_binning="stamp")
+
+    dataset = gv_tools.io.read_parsivel([daily, packets], include_header=True, **options)
+    plain = gv_tools.io.read_parsivel([daily, packets], **options)
+    assert dataset.telegram_count.item() == plain.telegram_count.item() == 0
+    assert dataset.header_sensor_status.item() == dataset.packet_sensor_status.item() == 2
+    assert dataset.attrs["conflicting_sensor_status_telegrams"] == plain.attrs["conflicting_sensor_status_telegrams"] == 1
+    assert set(dataset.attrs["source_files"].split(", ")) == {daily.name, packets.name}
+
+
+def test_invalid_numeric_visibility_preserves_the_rest_of_the_ingest_header(tmp_path):
+    source = tmp_path / "PIERS0045_Parsivel_20261003_daily.csv"
+    lines = [line.replace("APU07", "PIERS0045") for line in _nasa_lines([
+        (10, 0, "016", 6), (20, 0, "017", 6), (70, 0, "019", 6),
+    ])]
+    lines[0] = lines[0].replace(",15000,", ",22455,")
+    lines[2] = lines[2].replace(",15000,", ",22456,")
+    source.write_text("\n".join(lines) + "\n")
+    with pytest.raises(ValueError, match="visibility"):
+        P.parse_nasa_apu_header(lines[0].partition(";")[2])
+    dataset = gv_tools.io.read_parsivel(
+        [source], include_header=True, telegram_interval_s=10, time_binning="stamp",
+    )
+    assert dataset.sizes["packet_time"] == 3
+    assert dataset.header_precipitation_id.values.tolist() == [20, 20]
+    np.testing.assert_allclose(dataset.packet_visibility.values, [np.nan, 15000, np.nan])
+    np.testing.assert_allclose(dataset.header_visibility.values, [15000, np.nan])
+    assert dataset.attrs["invalid_visibility_telegrams"] == 2
+    assert dataset.attrs["invalid_header_telegrams"] == 0
+
+
+def test_precipitation_id_stays_int16_across_a_day_without_data(tmp_path):
+    values = ",".join(["000"] * 1024)
+    files = []
+    for day in (3, 5):  # nothing on 4 October
+        source = tmp_path / f"apu07_202610{day:02d}22.csv"
+        source.write_text(f"202610{day:02d}220010;APU07,0,016,00000,0000.000,-9.99,20000,00,00,{values},\n")
+        files.append(source)
+    dataset = gv_tools.io.read_parsivel(
+        files, include_header=True, telegram_interval_s=10, time_binning="stamp"
+    )
+    ids = dataset.header_precipitation_id
+    assert ids.dtype == np.dtype("int16")
+    assert ids.sel(time="2026-10-04 12:00").item() == -1
+    assert set(np.unique(ids.values).tolist()) == {-1, 10}
+    assert ids.attrs["missing_value"] == -1
+    assert dataset.telegram_count.dtype == np.dtype("int32")
+
+
+def test_vectorized_minute_types_match_the_reference_classifier():
+    rng = np.random.default_rng(7)
+    codes = sorted(set(range(100)))
+    minute = np.sort(rng.integers(0, 1440, 3000))
+    bounds = np.r_[np.flatnonzero(np.r_[True, minute[1:] != minute[:-1]]), minute.size]
+    headers = [
+        P.NASAApuTelegramHeader("APU07", 0, 10, int(rng.integers(0, 30)), 1.0, 10.0, 1000,
+                                int(rng.choice(codes)), int(rng.choice(codes)))
+        for _ in range(minute.size)
+    ]
+    frame = P.minute_header_dataframe(minute, bounds, headers, np.full(minute.size, 10.0))
+    for begin, end in zip(bounds[:-1], bounds[1:]):
+        group = headers[begin:end]
+        expected = P.combined_synop_precipitation_type(
+            [item.synop_wawa_4680 for item in group], [item.synop_ww_4677 for item in group]
+        )
+        assert frame["Header Precipitation Type"].iloc[minute[begin]] == expected
+        assert frame["Header Precipitation ID"].iloc[minute[begin]] == P.PRECIPITATION_TYPE_IDS[expected]
+
+
+def _header_minute(tmp_path, rows, **options):
+    """One-minute header columns for rows of (second, particles, dBZ text, wawa, ww)."""
+    values = ",".join(["000"] * 1024)
+    source = tmp_path / "apu07_2026100322.csv"
+    source.write_text("\n".join(
+        f"{pd.Timestamp('2026-10-03 22:00:00') + pd.Timedelta(seconds=second):%Y%m%d%H%M%S};"
+        f"APU07,0,016,{particles:05d},0000.000,{dbz},20000,{wawa:02d},{ww:02d},{values},"
+        for second, particles, dbz, wawa, ww in rows
+    ) + "\n")
+    raw = gv_tools.io.read_parsivel_raw(
+        [source], include_header=True, telegram_interval_s=10, time_binning="stamp", **options
+    )
+    return raw.parameters
+
+
+def test_packets_without_echo_count_as_zero_reflectivity(tmp_path):
+    # One 10 s packet at 5 dBZ and five without echo: the minute's mean Z is 10**0.5 / 6.
+    parms = _header_minute(tmp_path, [(0, 1, "05.00", 61, 61)] + [
+        (second, 0, "-9.99", 0, 0) for second in range(10, 60, 10)
+    ] + [(60 + second, 0, "-9.999", 0, 0) for second in range(0, 60, 10)])
+    assert parms.loc["2026-10-03 22:00", "Header Radar Reflectivity"] == pytest.approx(
+        10 * math.log10(10 ** 0.5 / 6)
+    )
+    # no echo in the whole minute: the instrument's -9.99, exactly (32-bit -9.999 accepted)
+    assert parms.loc["2026-10-03 22:01", "Header Radar Reflectivity"] == -9.99
+    assert parms.attrs["invalid_header_telegrams"] == 0
+
+
+@pytest.mark.parametrize("echo", ["-9.995", "-9.990"])
+def test_weak_32_bit_echo_is_distinct_from_the_two_sentinels(tmp_path, echo):
+    parms = _header_minute(tmp_path, [(0, 1, echo, 61, 61), (10, 0, "-9.99", 0, 0), (20, 0, "-9.999", 0, 0)])
+    assert parms.loc["2026-10-03 22:00", "Header Radar Reflectivity"] == pytest.approx(float(echo) - 10 * math.log10(3))
+
+
+def test_unknown_rule_compares_the_raw_sum_even_in_a_partial_minute(tmp_path):
+    # Stamp jitter leaves seven packets in one minute and five in the next.
+    seconds = [0, 9, 18, 27, 36, 45, 54, 65, 76, 87, 98, 109]
+    parms = _header_minute(
+        tmp_path, [(second, 2, "-9.99", 0, 0) for second in seconds], synop_unknown_drop_threshold=11,
+    )
+    minutes = parms.loc["2026-10-03 22:00":"2026-10-03 22:01"]
+    assert minutes["Telegrams"].tolist() == [7, 5]
+    assert minutes["Header Particle Count"].tolist() == [14, 10]
+    assert minutes["Header Precipitation Type"].tolist() == ["Unknown", "No Precip"]
+
+
+def test_header_station_is_checked_against_the_instrument(tmp_path, caplog):
+    values = ",".join(["000"] * 1024)
+    source = tmp_path / "PIERS0042_Parsivel_20250104_daily.csv"
+    source.write_text(
+        f"20250104000005;PIERS0034,0,019,00000,0000.000,-9.99,20000,00,00,{values},\n"
+    )
+    with caplog.at_level("WARNING", logger="gv_tools._parsivel"):
+        dataset = gv_tools.io.read_parsivel([source], include_header=True, telegram_interval_s=10)
+    assert "names station PIERS0034" in caplog.text and "PIERS0042" in caplog.text
+    assert dataset.packet_station_id.values.tolist() == ["PIERS0034"]
+    caplog.clear()
+    stray = tmp_path / "other" / "PIERS0034_Parsivel_20250104_daily.csv"
+    stray.parent.mkdir()
+    stray.write_text(
+        f"20250104000005;PIERS0034,0,019,00000,0000.000,-9.99,20000,00,00,{values},\n"
+        f"20250104000015;PIERS0043,0,019,00000,0000.000,-9.99,20000,00,00,{values},\n"
+    )
+    with pytest.raises(ValueError, match=r"same in every packet.*PIERS0034_Parsivel_20250104_daily.csv") as caught:
+        gv_tools.io.read_parsivel([stray], include_header=True, telegram_interval_s=10)
+    # both packets are located, so the stray one can be found whichever comes first
+    assert "00:00:05" in str(caught.value) and "00:00:15" in str(caught.value)
+    assert "named for PIERS0034" in str(caught.value)
+    with caplog.at_level("WARNING", logger="gv_tools._parsivel"):
+        P.run(stray.parent, "PIERS0043", max_sensor_status=1)  # no header products: no check
+    assert "names station" not in caplog.text
+
+
+def test_rejections_in_files_that_add_no_day_are_reported(tmp_path, caplog):
+    good = tmp_path / "apu04_20260810.csv"
+    good.write_text("\n".join(_apu_day(datetime(2026, 8, 10))) + "\n")
+    broken = tmp_path / "apu04_20260812.csv"
+    bad = ",".join(["001"] * 1023 + ["x1"])  # every count line is damaged
+    broken.write_text("\n".join(f"202608120{hour}0000;{HEADER},{bad}," for hour in range(3)) + "\n")
+    with caplog.at_level("WARNING", logger="gv_tools._parsivel"):
+        days = P.run(tmp_path)
+    assert sorted(days) == ["2026-08-10"]
+    assert "apu04_20260812.csv=3" in caplog.text
+
+
+def _reference_minute_headers(minute, bounds, headers, intervals, threshold, usable):
+    """Per-minute loop with the documented rules, to check the vectorized table."""
+    rows = {}
+    for begin, end in zip(bounds[:-1], bounds[1:]):
+        decoded = [position for position in range(begin, end) if headers[position] is not None]
+        if not decoded:
+            continue
+        used = [position for position in decoded if usable[position]]
+        row = {"Header Station ID": headers[decoded[0]].station_id,
+               "Header Sensor Status": max(headers[position].sensor_status for position in decoded)}
+        if used:
+            group = [headers[position] for position in used]
+            weights = np.asarray([intervals[position] for position in used])
+            linear = [0.0 if item.radar_reflectivity_dbz in (-9.99, -9.999) else 10 ** (item.radar_reflectivity_dbz / 10)
+                      for item in group]
+            mean_z = float(np.average(linear, weights=weights))
+            count = sum(item.particle_count for item in group)
+            kind = P.combined_synop_precipitation_type(
+                [item.synop_wawa_4680 for item in group], [item.synop_ww_4677 for item in group]
+            )
+            if kind == "No Precip" and threshold is not None and count > threshold:
+                kind = "Unknown"
+            row.update({
+                "Header Sensor Temperature": np.mean([item.sensor_temperature_c for item in group]),
+                "Header Particle Count": count,
+                "Header Precipitation Rate": np.average([item.rain_intensity_mm_h for item in group], weights=weights),
+                "Header Radar Reflectivity": 10 * math.log10(mean_z) if mean_z > 0 else -9.99,
+                "Header Visibility": np.mean([item.visibility_m for item in group]),
+                "Header Precipitation Type": kind,
+                "Header Precipitation ID": P.PRECIPITATION_TYPE_IDS[kind],
+            })
+        rows[int(minute[begin])] = row
+    return rows
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_minute_header_table_matches_a_per_minute_reference(seed):
+    rng = np.random.default_rng(seed)
+    size = int(rng.integers(50, 600))
+    minute = np.sort(rng.integers(0, 1440, size))
+    bounds = np.r_[np.flatnonzero(np.r_[True, minute[1:] != minute[:-1]]), size]
+    codes = [0, 0, 0, 51, 53, 58, 61, 62, 63, 67, 68, 71, 73, 77, 87, 88, 89, 90, 45, 64]
+    headers = [
+        None if rng.random() < 0.1 else P.NASAApuTelegramHeader(
+            "APU07", int(rng.integers(0, 4)), int(rng.integers(-30, 40)), int(rng.integers(0, 40)),
+            float(rng.choice([0.0, 0.5, 3.2])), float(rng.choice([-9.99, -9.999, -3.0, 12.5, 41.0])),
+            int(rng.integers(0, 20001)), int(rng.choice(codes)), int(rng.choice(codes)),
+        )
+        for _ in range(size)
+    ]
+    intervals = rng.choice([10.0, 10.0, 20.0, 60.0], size)
+    usable = rng.random(size) < 0.8
+    threshold = None if seed % 2 else 12
+    frame = P.minute_header_dataframe(
+        minute, bounds, headers, intervals, unknown_drop_threshold=threshold, usable=usable
+    )
+    expected = _reference_minute_headers(minute, bounds, headers, intervals, threshold, usable)
+    assert frame["Header Precipitation ID"].dtype == np.dtype("int16")
+    for row in range(1440):
+        got = frame.iloc[row]
+        if row not in expected:
+            assert got["Header Station ID"] == "" and got["Header Precipitation ID"] == -1
+            assert np.isnan(got["Header Sensor Status"])
+            continue
+        for column, value in expected[row].items():
+            if isinstance(value, str):
+                assert got[column] == value, (row, column)
+            else:
+                assert got[column] == pytest.approx(value, rel=1e-12, abs=1e-12), (row, column)
+        if "Header Precipitation Type" not in expected[row]:  # decoded, but nothing usable
+            assert got["Header Precipitation Type"] == "" and got["Header Precipitation ID"] == -1
+            assert np.isnan(got["Header Particle Count"])
+
+
 def test_undated_names_are_released_day_by_day(tmp_path, monkeypatch):
     for day in range(1, 8):
         (tmp_path / f"apu04_2026-08-{day:02d}.csv").write_text("\n".join(_apu_day(datetime(2026, 8, day))) + "\n")
@@ -388,8 +1048,8 @@ def test_one_long_ordered_file_is_released_while_it_is_read(tmp_path, monkeypatc
     held = []
     original = P._Assembler._add
 
-    def spy(self, epoch, counts, label_id):
-        added = original(self, epoch, counts, label_id)
+    def spy(self, epoch, counts, label_id, **options):
+        added = original(self, epoch, counts, label_id, **options)
         held.append(len({key // 86400 for key in self.spectra}))
         return added
 
@@ -417,8 +1077,8 @@ def test_impossible_stamp_does_not_stop_early_release(tmp_path, monkeypatch):
     held = []
     original = P._Assembler._add
 
-    def spy(self, epoch, counts, label_id):
-        added = original(self, epoch, counts, label_id)
+    def spy(self, epoch, counts, label_id, **options):
+        added = original(self, epoch, counts, label_id, **options)
         held.append(len({key // 86400 for key in self.spectra}))
         return added
 

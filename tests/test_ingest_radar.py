@@ -14,6 +14,17 @@ from gv_tools.io import read_radar
 module = import_module("gv_tools.ingest_radar")
 
 
+def test_xradar_rhi_can_cross_north():
+    import xarray as xr
+
+    sweep = xr.Dataset(coords={
+        "azimuth": ("ray", [359.5, 0.0, 0.5]),
+        "elevation": ("ray", [0.0, 10.0, 20.0]),
+    })
+    tree = SimpleNamespace(children={"sweep_0": SimpleNamespace(dataset=sweep)})
+    assert module._datatree_scan_type(tree) == "RHI"
+
+
 def test_prepare_pyart_info_wraps_scalar_instrument_parameters():
     class ConvertedRadar:
         instrument_parameters = {"instrument_name": "NPOL", "frequency": 2.8e9}

@@ -1,8 +1,8 @@
 API Reference Manual
 ====================
 
-This reference is organized by scientific task. Each page lists the stable,
-public objects exported by that namespace.
+This reference groups public objects by task. The I/O reference also
+documents the lower-level Parsivel decoder for specialized workflows.
 
 .. toctree::
    :maxdepth: 2
@@ -11,3 +11,4 @@ public objects exported by that namespace.
    config
    graph
    util
+   products

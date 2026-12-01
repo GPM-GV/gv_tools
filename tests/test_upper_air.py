@@ -9,6 +9,11 @@ from gv_tools.util import upper_air
 UTC = timezone.utc
 
 
+@pytest.fixture(autouse=True)
+def configure_test_filter(monkeypatch):
+    monkeypatch.setenv("GV_TOOLS_SOUNDING_BASE_URL", "https://fixture.invalid/grib-filter")
+
+
 def test_single_rap_cycle_download(monkeypatch, tmp_path):
     seen = []
 
@@ -46,6 +51,19 @@ def test_gfs_range_selects_only_model_cycles(monkeypatch, tmp_path):
     )
 
     assert [item.cycle.hour for item in result] == [6, 12]
+
+
+def test_filter_and_range_bounds_are_explicit(monkeypatch, tmp_path):
+    monkeypatch.delenv("GV_TOOLS_SOUNDING_BASE_URL")
+    monkeypatch.setattr(upper_air, "_fetch", lambda url, timeout: b"GRIB" + b"x" * 20)
+    options = dict(start=datetime(2026, 9, 29, 2, 30), end=datetime(2026, 9, 29, 4, 15),
+                   output_dir=tmp_path, pause=0)
+    with pytest.raises(ValueError, match="GV_TOOLS_SOUNDING_BASE_URL"):
+        download_model_soundings(0, 0, **options)
+    base_url = "https://fixture.invalid/custom"
+    results = download_model_soundings(0, 0, base_url=base_url, **options)
+    assert [result.cycle.hour for result in results] == [3, 4]
+    assert all(result.url.startswith(f"{base_url}/") for result in results)
 
 
 def test_latest_falls_back_to_previous_cycle(monkeypatch, tmp_path):
