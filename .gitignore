@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 build/
 dist/
+!/dist/
+/dist/*
 processed/
 Output/
 Demo_Output/
@@ -23,6 +25,9 @@ release/
 tmp/
 *.whl
 *.tar.gz
+!/dist/gv_tools-*-py3-none-any.whl
+!/dist/gv_tools-*.tar.gz
+!/dist/SHA256SUMS.txt
 *-source.zip
 .env
 .env.*

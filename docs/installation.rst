@@ -9,26 +9,25 @@ the Python version and architecture on each machine.
 Install the wheel
 -----------------
 
-Open ``tcsh`` in the directory containing the downloaded wheel. Keep the
+Open ``tcsh`` at the root of the checkout or extracted source archive. Keep the
 bracketed extras quoted so ``tcsh`` passes them to pip literally.
 
 .. code-block:: tcsh
 
    set PYTHON = ~/anaconda3/bin/python
-   set WHEEL = ./gv_tools-0.71.0-py3-none-any.whl
+   set WHEEL = ./dist/gv_tools-0.72.0-py3-none-any.whl
    $PYTHON -m pip install "${WHEEL}[all]"
    $PYTHON -m pip check
    $PYTHON -c 'import gv_tools; print(gv_tools.__version__)'
    $PYTHON -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
 
-The import prints ``0.71.0``. If the wheel is under ``dist/``, include that
-directory in ``WHEEL``. Use ``"$WHEEL"`` for the core package or append a
-subset such as ``[netcdf,plot]``. See :doc:`dependencies` for the extras.
+The import prints ``0.72.0``. For a standalone wheel download, set ``WHEEL`` to its
+path. Use ``"$WHEEL"`` for the core package or append a subset such as ``[netcdf,plot]``. See :doc:`dependencies` for the extras.
 
 Install or build from source
 ----------------------------
 
-Extract the ``gv_tools-0.71.0.tar.gz`` source archive and change into its
+Extract the ``gv_tools-0.72.0.tar.gz`` source archive and change into its
 project directory before running these commands.
 
 .. code-block:: tcsh
@@ -43,18 +42,20 @@ the build frontend and the project dependencies for the HTML manual.
 .. code-block:: tcsh
 
    set PYTHON = ~/anaconda3/bin/python
-   $PYTHON -m pip install build '.[docs]'
+   $PYTHON -m pip install build wheel 'setuptools>=68' '.[docs]'
    $PYTHON -m sphinx -W -b html -d docs/_build/doctrees docs docs/_build/html
    rsync -a docs/_build/html/ HTML/
-   $PYTHON -m build --outdir dist
-   $PYTHON tools/normalize_sdist.py dist/gv_tools-0.71.0.tar.gz
+   $PYTHON tools/build_release.py
+   $PYTHON tools/build_release.py --check
 
-The final command strips the build machine's account metadata from the
-source archive before release checksums are computed.
+The release builder creates the wheel first, embeds it in the source
+distribution, removes archive owner information, and writes SHA-256 checksums.
+The final command verifies the distribution files against the project tree.
 
-The source archive includes the offline manual, its Sphinx sources,
-examples, and notebooks. The wheel provides the importable code, calibration
-and class tables, and command entry points. Inspect the manual by opening
+The source archive includes the release wheel in ``dist/``, the test suite,
+the offline manual and its Sphinx sources, examples, and notebooks. The wheel
+provides the importable code, calibration and class tables, and command entry
+points. Inspect the manual by opening
 ``HTML/index.html`` in a browser.
 
 Install checks

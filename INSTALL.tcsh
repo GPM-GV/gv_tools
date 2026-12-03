@@ -3,7 +3,7 @@ set SCRIPT = "$0"
 if ("$SCRIPT" !~ /*) set SCRIPT = "$cwd/$SCRIPT"
 set PACKAGE_DIR = "$SCRIPT:h"
 set PYTHON = "$HOME/anaconda3/bin/python"
-set WHEEL = "$PACKAGE_DIR/dist/gv_tools-0.71.0-py3-none-any.whl"
+set WHEEL = "$PACKAGE_DIR/dist/gv_tools-0.72.0-py3-none-any.whl"
 set EXTRAS = ""
 
 if ($#argv > 2) then

@@ -1,0 +1,45 @@
+GV Tools 0.72.0 release validation
+==================================
+
+2026-12-03
+
+Distribution
+------------
+Wheel: gv_tools-0.72.0-py3-none-any.whl
+Wheel SHA-256: 43afb7596b01e11c954c0fb86b7b7f0934e8cbb4ebb883e16657a5a38a31e46c
+
+The checkout includes the wheel, Python source archive, and SHA256SUMS.txt in
+dist/. The Python source archive contains an identical wheel in dist/, the
+source tree and data tables, 17 test modules, six notebooks, four example
+files (three plotting scripts and their data generator), and the HTML manual.
+The default tcsh installer was run from the extracted archive on macOS.
+
+Native validation
+-----------------
+Both platforms used tcsh and Anaconda Python 3.13.9. The release wheel was
+installed into an isolated directory on each host. The package imported by
+pytest matched the extracted source, and pip check and the GV Tools CLI
+dependency checks passed. Each platform executed all six notebooks, generated
+and verified the three example figures, and rendered the radar PPI with an
+empty Cartopy cache. The examples used bundled or generated inputs.
+
+macOS 26.7.3 (arm64)       273 tests passed, 2 skipped
+Rocky Linux 9.8 (x86_64)   273 tests passed, 2 skipped
+
+The two skips on each platform require optional TAMU-CC MRRPro deployment
+fixtures. The sounding example exercised local GRIB2 data. Live provider
+downloads were outside this run.
+
+Both hosts built a native wheel from the source archive. All 44 wheel members
+matched on macOS. On Rocky Linux all installed package files matched, with
+two packaging records differing due to the native wheel generator (WHEEL and
+the corresponding digest in RECORD).
+
+Release review
+--------------
+The HTML manual built with Sphinx warnings treated as errors. Source, tests,
+examples and tools passed Ruff E4/E7/E9/F. The release review covered source
+files, notebook metadata and outputs, wheel metadata, tar ownership, and
+bundled binary assets. No personal information or credentials were found in
+the files reviewed. The distributed notebooks have no saved outputs or
+attachments.

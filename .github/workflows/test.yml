@@ -11,13 +11,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "${{ matrix.python }}"}
-      - run: python -m pip install build ".[all,test]"
+      - run: python -m pip install build wheel "setuptools>=68" ".[all,test]"
       - run: python -m pytest -q
-      - run: python -m build
+      - name: Verify the tagged release artifacts
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: python tools/build_release.py --check
+      - run: python tools/build_release.py --outdir "$RUNNER_TEMP/gv-dist"
       - name: Test the built wheel and notebooks
         if: matrix.python == '3.13'
         run: |
-          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/gv-dist/*.whl
           python -m gv_tools.cli check --include radar --include notebook --include sounding
           python -m ipykernel install --sys-prefix --name gvtools-ci
           python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=gvtools-ci --ExecutePreprocessor.timeout=180 --output-dir=executed-notebooks notebooks/*.ipynb
@@ -27,12 +30,15 @@ jobs:
     steps:
       - run: dnf install -y python3.11 python3.11-pip git
       - uses: actions/checkout@v4
-      - run: python3.11 -m pip install build ".[all,test]"
+      - run: python3.11 -m pip install build wheel "setuptools>=68" ".[all,test]"
       - run: python3.11 -m pytest -q
-      - run: python3.11 -m build
+      - name: Verify the tagged release artifacts
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: python3.11 tools/build_release.py --check
+      - run: python3.11 tools/build_release.py --outdir "$RUNNER_TEMP/gv-dist"
       - name: Test the built wheel and notebooks
         run: |
-          python3.11 -m pip install --force-reinstall --no-deps dist/*.whl
+          python3.11 -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/gv-dist/*.whl
           python3.11 -m gv_tools.cli check --include radar --include notebook --include sounding
           python3.11 -m ipykernel install --sys-prefix --name gvtools-ci
           python3.11 -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=gvtools-ci --ExecutePreprocessor.timeout=180 --output-dir=executed-notebooks notebooks/*.ipynb

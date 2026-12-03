@@ -15,7 +15,7 @@ from importlib import import_module
 
 from .ingest_radar import ingest_radar
 
-__version__ = "0.71.0"
+__version__ = "0.72.0"
 
 __all__ = [
     "read_2dvd",

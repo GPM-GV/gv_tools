@@ -1,4 +1,4 @@
-# GV Tools 0.71.0
+# GV Tools 0.72.0
 
 GV Tools reads NASA GPM Ground Validation weather-station, gauge,
 disdrometer, and radar data. Readers return pandas DataFrames, xarray
@@ -9,20 +9,20 @@ quicklooks, model sounding downloads, and Skew-T/log-P plots.
 
 Use Anaconda Python 3.10 or newer. The same pure-Python wheel installs on
 both systems. Optional libraries are resolved for the active Python and
-platform. Run these commands in `tcsh` from the extracted source directory
-with the wheel placed in `dist/`.
+platform. Run these commands in `tcsh` from the project directory. The GitHub checkout, tagged source downloads,
+and Python source distribution each include the wheel in `dist/`.
 
 ```tcsh
 set PYTHON = ~/anaconda3/bin/python
-set WHEEL = ./dist/gv_tools-0.71.0-py3-none-any.whl
+set WHEEL = ./dist/gv_tools-0.72.0-py3-none-any.whl
 $PYTHON -m pip install "${WHEEL}[all]"
 $PYTHON -m pip check
 $PYTHON -c 'import gv_tools; print(gv_tools.__version__)'
 $PYTHON -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
 ```
 
-The version check should print `0.71.0`. From a directory containing the
-downloaded wheel, set `WHEEL` to `./gv_tools-0.71.0-py3-none-any.whl`.
+The version check should print `0.72.0`. From a directory containing the
+downloaded wheel, set `WHEEL` to `./gv_tools-0.72.0-py3-none-any.whl`.
 For file readers without optional features, install `"$WHEEL"`. Combine only
 the extras you need, such as `"${WHEEL}[netcdf,plot]"` for MRR time-height
 plots. See the manual for source installation, extras, notebook execution,
@@ -62,5 +62,15 @@ operational model profiles.
 
 Open [HTML/index.html](HTML/index.html) for the full offline manual, including
 scientific assumptions, input requirements, the API reference, and runnable
-notebook and example instructions. See [RELEASE_NOTES.md](RELEASE_NOTES.md)
+notebook and example instructions. To run the instrument demonstration from
+the project directory on either platform, execute these commands in `tcsh`.
+
+```tcsh
+set PYTHON = ~/anaconda3/bin/python
+$PYTHON -m ipykernel install --user --name gv-tools --display-name 'Python (GV Tools)'
+mkdir -p output/notebooks
+$PYTHON -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=gv-tools --ExecutePreprocessor.timeout=180 --output-dir output/notebooks notebooks/check_gv_tools.ipynb
+```
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md)
 for release changes. Example and notebook files are in the source archive.

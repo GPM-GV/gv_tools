@@ -1,8 +1,19 @@
+# GV Tools 0.72.0
+
+The GitHub checkout and tagged source downloads include the universal wheel,
+Python source distribution, and SHA-256 checksums in `dist/`. The Python source
+distribution includes the same wheel in its own `dist/`, so the installer also
+works directly after extraction. Both platforms use the same six notebooks,
+four example files, and offline HTML manual.
+
+See [release validation](RELEASE_VALIDATION_0.72.0.txt) for the macOS and
+Rocky Linux checks.
+
 # GV Tools 0.71.0
 
 Version 0.71.0 updates NASA APU and PIERS Parsivel quality control, repairs
 MRR collection validation, and improves offline notebook demonstrations.
-See `CHANGES_0.71.0.html` for examples of how the changes affect products.
+See [0.71.0 change details](https://github.com/GPM-GV/gv_tools/blob/v0.71.0/CHANGES_0.71.0.html) for examples of how the changes affect products.
 
 ## Scientific and data-integrity changes
 
@@ -133,7 +144,7 @@ linear Z before conversion to dBZ; the two SYNOP fields produce one category:
 
 Version 0.65.0 corrects the scientific processing of Parsivel spectra, rebuilds
 how Parsivel days are assembled, and fixes the input-handling issues found in
-0.50.0. Several products change value; `CHANGES_0.65.0.html` lists every change.
+0.50.0. Several products change value; [0.65.0 change details](https://github.com/GPM-GV/gv_tools/blob/v0.65.0/CHANGES_0.65.0.html) lists every change.
 The release incorporates the reviewed 0.60.0 change set and promotes it as
 0.65.0 after local integration with the retained 0.50.0 APIs, examples, radar
 support, metadata helpers, and package documentation.
