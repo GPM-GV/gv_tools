@@ -1,0 +1,29 @@
+GV Tools 0.73.1
+RM60 quicklook validation, December 10, 2026
+
+The Sphinx HTML manual built with warnings treated as errors.
+The quicklook read the 2026-12-07 RM60-1 logger day (7,153 reports in 144
+files) and rendered the reported precipitation accumulation on the intensity panel.
+
+Native package checks
+macOS arm64 and Rocky Linux 9.8 x86_64 used ~/anaconda3/bin/python (3.13.9).
+On each host the universal wheel installed in an isolated directory, all seven
+notebooks executed from the extracted source package, and all four plotting
+examples produced valid PNGs. Each host passed 277 tests and skipped the two
+optional MRRPro fixture tests. Each native wheel rebuild contained the same
+gv_tools package files as the delivered wheel.
+
+RM60 archive notebook update
+Verified the revised notebook on macOS with RM60-1 logger data. The default
+2026-12-07 04:00 to 09:00 selection included 1,500 reports from 30 files.
+A full day included 7,153 reports, and 2026-12-08 15:00 to 15:10 included
+50 reports. Direct CSV counts agreed with all three selections. The notebook
+also executed on Rocky Linux using the bundled fixture in a test archive tree.
+
+All-instrument notebook update
+check_gv_tools.ipynb ingested each configured demonstration source and produced
+14 distinct inline figures on both macOS and Rocky Linux. Each displayed
+image matched its saved PNG. The demonstration includes both Parsivel archive
+layouts, both MRR generations and the four supported scanning-radar formats.
+A macOS local-data run with only RM60 configured read 1,500 reports for
+2026-12-07 04:00 through 09:00 (end exclusive) and produced one quicklook.

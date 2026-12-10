@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Supported instruments and methods &#8212; GV Tools 0.72.0 documentation</title>
+    <title>Supported instruments and methods &#8212; GV Tools 0.74.0 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="_static/documentation_options.js?v=4845d570"></script>
+    <script src="_static/documentation_options.js?v=c99432a9"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'supported-instruments';</script>
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.72.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.74.0 documentation</p>
   
 </a></div>
     
@@ -174,6 +174,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="rm60.html">
+    Vaisala RM60
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
@@ -343,6 +350,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="parsivel.html">
     Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="rm60.html">
+    Vaisala RM60
   </a>
 </li>
 
@@ -541,24 +555,28 @@ instrument types. Each surface-instrument reader selects its own file family.</p
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_parsivel</span></code></p></td>
 <td><p>xarray Dataset</p></td>
 </tr>
-<tr class="row-even"><td><p>PIERS tipping-bucket rain gauge packets</p></td>
+<tr class="row-even"><td><p>Vaisala RM60</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_rm60</span></code> (see <a class="reference internal" href="rm60.html"><span class="doc">Vaisala RM60</span></a>)</p></td>
+<td><p>pandas DataFrame with native logger columns</p></td>
+</tr>
+<tr class="row-odd"><td><p>PIERS tipping-bucket rain gauge packets</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_gauge</span></code> (records as logged) and
 <code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_tipping_bucket</span></code> (tips, depth, rate)</p></td>
 <td><p>pandas DataFrame</p></td>
 </tr>
-<tr class="row-odd"><td><p>Micro Rain Radar MRR2 and MRRPro</p></td>
+<tr class="row-even"><td><p>Micro Rain Radar MRR2 and MRRPro</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_mrr</span></code></p></td>
 <td><p>xarray Dataset</p></td>
 </tr>
-<tr class="row-even"><td><p>Radar: NEXRAD Level II, SIGMET/IRIS, Universal Format, CF/Radial</p></td>
+<tr class="row-odd"><td><p>Radar: NEXRAD Level II, SIGMET/IRIS, Universal Format, CF/Radial</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_radar</span></code></p></td>
 <td><p>Py-ART Radar, or a list for multiple files</p></td>
 </tr>
-<tr class="row-odd"><td><p>Two-Dimensional Video Disdrometer drop files</p></td>
+<tr class="row-even"><td><p>Two-Dimensional Video Disdrometer drop files</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.io.read_2dvd</span></code></p></td>
 <td><p>pandas DataFrame</p></td>
 </tr>
-<tr class="row-even"><td><p>RAP, HRRR, NAM, and GFS model soundings</p></td>
+<tr class="row-odd"><td><p>RAP, HRRR, NAM, and GFS model soundings</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gv_tools.util.download_model_soundings</span></code> and <code class="docutils literal notranslate"><span class="pre">load_model_profile</span></code></p></td>
 <td><p>downloaded file metadata and a <code class="docutils literal notranslate"><span class="pre">SoundingProfile</span></code></p></td>
 </tr>
@@ -682,6 +700,7 @@ with a separate calm fraction</p></li>
 common observations and available full WS800 fields</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">gv_tools.graph.plot_parsivel_quicklook</span></code> — UTC day with DSD, dBZ, rain
 rate, LWC, number concentration, and drop count</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gv_tools.graph.plot_rm60_quicklook</span></code> — logger-day DSD, reflectivity, intensity and SYNOP type</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">gv_tools.graph.plot_mrr_time_height_quicklook</span></code> — selected time-height
 fields from an MRR dataset</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">gv_tools.graph.plot_radar_ppi_quicklook</span></code> — mapped PPI sweep</p></li>

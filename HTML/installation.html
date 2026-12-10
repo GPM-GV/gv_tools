@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Installation on macOS and Rocky Linux &#8212; GV Tools 0.72.0 documentation</title>
+    <title>Installation on macOS and Rocky Linux &#8212; GV Tools 0.74.0 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="_static/documentation_options.js?v=4845d570"></script>
+    <script src="_static/documentation_options.js?v=c99432a9"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'installation';</script>
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.72.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.74.0 documentation</p>
   
 </a></div>
     
@@ -174,6 +174,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="rm60.html">
+    Vaisala RM60
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
@@ -343,6 +350,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="parsivel.html">
     Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="rm60.html">
+    Vaisala RM60
   </a>
 </li>
 
@@ -520,19 +534,19 @@ the Python version and architecture on each machine.</p>
 <p>Open <code class="docutils literal notranslate"><span class="pre">tcsh</span></code> at the root of the checkout or extracted source archive. Keep the
 bracketed extras quoted so <code class="docutils literal notranslate"><span class="pre">tcsh</span></code> passes them to pip literally.</p>
 <div class="highlight-tcsh notranslate"><div class="highlight"><pre><span></span><span class="nb">set </span><span class="nv">PYTHON</span> <span class="o">=</span> ~/anaconda3/bin/python
-<span class="nb">set </span><span class="nv">WHEEL</span> <span class="o">=</span> ./dist/gv_tools-0.72.0-py3-none-any.whl
+<span class="nb">set </span><span class="nv">WHEEL</span> <span class="o">=</span> ./dist/gv_tools-0.74.0-py3-none-any.whl
 <span class="nv">$PYTHON</span> -m pip install <span class="s2">"${WHEEL}[all]"</span>
 <span class="nv">$PYTHON</span> -m pip check
 <span class="nv">$PYTHON</span> -c <span class="s1">'import gv_tools; print(gv_tools.__version__)'</span>
 <span class="nv">$PYTHON</span> -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
 </pre></div>
 </div>
-<p>The import prints <code class="docutils literal notranslate"><span class="pre">0.72.0</span></code>. For a standalone wheel download, set <code class="docutils literal notranslate"><span class="pre">WHEEL</span></code> to its
+<p>The import prints <code class="docutils literal notranslate"><span class="pre">0.74.0</span></code>. For a standalone wheel download, set <code class="docutils literal notranslate"><span class="pre">WHEEL</span></code> to its
 path. Use <code class="docutils literal notranslate"><span class="pre">&quot;$WHEEL&quot;</span></code> for the core package or append a subset such as <code class="docutils literal notranslate"><span class="pre">[netcdf,plot]</span></code>. See <a class="reference internal" href="dependencies.html"><span class="doc">Dependencies</span></a> for the extras.</p>
 </section>
 <section id="install-or-build-from-source">
 <h2>Install or build from source<a class="headerlink" href="#install-or-build-from-source" title="Link to this heading">#</a></h2>
-<p>Extract the <code class="docutils literal notranslate"><span class="pre">gv_tools-0.72.0.tar.gz</span></code> source archive and change into its
+<p>Extract <code class="docutils literal notranslate"><span class="pre">gv_tools-0.74.0.zip</span></code> or <code class="docutils literal notranslate"><span class="pre">gv_tools-0.74.0.tar.gz</span></code> and change into its
 project directory before running these commands.</p>
 <div class="highlight-tcsh notranslate"><div class="highlight"><pre><span></span><span class="nb">set </span><span class="nv">PYTHON</span> <span class="o">=</span> ~/anaconda3/bin/python
 <span class="nv">$PYTHON</span> -m pip install <span class="s1">'.[all]'</span>
@@ -550,7 +564,7 @@ rsync -a docs/_build/html/ HTML/
 </pre></div>
 </div>
 <p>The release builder creates the wheel first, embeds it in the source
-distribution, removes archive owner information, and writes SHA-256 checksums.
+tarball and ZIP, removes archive owner information, and writes SHA-256 checksums for all three artifacts.
 The final command verifies the distribution files against the project tree.</p>
 <p>The source archive includes the release wheel in <code class="docutils literal notranslate"><span class="pre">dist/</span></code>, the test suite,
 the offline manual and its Sphinx sources, examples, and notebooks. The wheel

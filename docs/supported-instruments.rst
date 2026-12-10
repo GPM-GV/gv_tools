@@ -26,6 +26,9 @@ instrument types. Each surface-instrument reader selects its own file family.
    * - OTT Parsivel / Parsivel2 (APU and PIERS archives)
      - ``gv_tools.io.read_parsivel``
      - xarray Dataset
+   * - Vaisala RM60
+     - ``gv_tools.io.read_rm60`` (see :doc:`rm60`)
+     - pandas DataFrame with native logger columns
    * - PIERS tipping-bucket rain gauge packets
      - ``gv_tools.io.read_gauge`` (records as logged) and
        ``gv_tools.io.read_tipping_bucket`` (tips, depth, rate)
@@ -167,6 +170,7 @@ Plotters create the parent directory for the selected output file.
   common observations and available full WS800 fields
 * ``gv_tools.graph.plot_parsivel_quicklook`` — UTC day with DSD, dBZ, rain
   rate, LWC, number concentration, and drop count
+* ``gv_tools.graph.plot_rm60_quicklook`` — logger-day DSD, reflectivity, intensity and SYNOP type
 * ``gv_tools.graph.plot_mrr_time_height_quicklook`` — selected time-height
   fields from an MRR dataset
 * ``gv_tools.graph.plot_radar_ppi_quicklook`` — mapped PPI sweep

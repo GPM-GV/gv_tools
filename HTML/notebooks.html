@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Notebooks &#8212; GV Tools 0.72.0 documentation</title>
+    <title>Notebooks &#8212; GV Tools 0.74.0 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="_static/documentation_options.js?v=4845d570"></script>
+    <script src="_static/documentation_options.js?v=c99432a9"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notebooks';</script>
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.72.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.74.0 documentation</p>
   
 </a></div>
     
@@ -174,6 +174,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="rm60.html">
+    Vaisala RM60
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
@@ -348,6 +355,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="rm60.html">
+    Vaisala RM60
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="mrr.html">
     MRR2 and MRRPro ingest
   </a>
@@ -512,9 +526,8 @@
   <section id="notebooks">
 <h1>Notebooks<a class="headerlink" href="#notebooks" title="Link to this heading">#</a></h1>
 <p>The source archive keeps the notebooks in <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>. They provide
-portable demonstrations and accept user-selected data. The default
-demonstrations use synthetic inputs for reproducibility. Those inputs
-illustrate file decoding, output structure, and plotting.</p>
+portable demonstrations and accept user-selected data. Several demonstrations use synthetic inputs. The RM60 notebook reads
+the selected logger date and time period from a mounted archive.</p>
 <p>Install the companion wheel or the extracted source with the <code class="docutils literal notranslate"><span class="pre">all</span></code> extra
 as shown in <a class="reference internal" href="installation.html"><span class="doc">Installation on macOS and Rocky Linux</span></a>. Start JupyterLab from the project directory
 using Anaconda Python and select the GV Tools kernel in the notebook.
@@ -525,12 +538,13 @@ so it can render on a fresh installation without downloading map data.</p>
 <span class="nv">$PYTHON</span> -m jupyterlab
 </pre></div>
 </div>
-<p>A non-interactive run can write an executed copy to a separate directory.</p>
+<p>To save a presentation copy with the daily figures embedded, execute the notebook
+from the package directory.</p>
 <div class="highlight-tcsh notranslate"><div class="highlight"><pre><span></span><span class="nb">set </span><span class="nv">PYTHON</span> <span class="o">=</span> ~/anaconda3/bin/python
-mkdir -p output/notebooks
+mkdir -p ../Output/notebooks
 <span class="nv">$PYTHON</span> -m nbconvert --to notebook --execute <span class="se">\</span>
   --ExecutePreprocessor.kernel_name<span class="o">=</span>gv-tools <span class="se">\</span>
-  --output-dir output/notebooks notebooks/check_gv_tools.ipynb
+  --output-dir ../Output/notebooks notebooks/check_gv_tools.ipynb
 </pre></div>
 </div>
 <div class="pst-scrollable-table-container"><table class="table" id="id1">
@@ -542,7 +556,7 @@ mkdir -p output/notebooks
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">check_gv_tools.ipynb</span></code></p></td>
-<td><p>Instrument reader and plotting checks</p></td>
+<td><p>Ingest and plot archive data in an independent cell for each instrument</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Parsivel_NASA_APU_Headers.ipynb</span></code></p></td>
 <td><p>APU native packet values and minute summaries from both SYNOP fields</p></td>
@@ -550,18 +564,36 @@ mkdir -p output/notebooks
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PIERS0034_Single_Packet_Daily_Ingest.ipynb</span></code></p></td>
 <td><p>PIERS packet ingest, minute header aggregation, and xarray conversion</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Ingest_WSR88D.ipynb</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RM60_Ingest_and_Quicklook.ipynb</span></code></p></td>
+<td><p>Vaisala logger CSV ingest, native DSD classes, and a four-panel quicklook</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Ingest_WSR88D.ipynb</span></code></p></td>
 <td><p>Level II discovery, signature inspection, and ingest</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MRRPro_Postprocessed_Ingest_and_Display.ipynb</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MRRPro_Postprocessed_Ingest_and_Display.ipynb</span></code></p></td>
 <td><p>Hourly collection ingest and configurable time-height panels</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Upper_Air_Sounding_Downloads.ipynb</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Upper_Air_Sounding_Downloads.ipynb</span></code></p></td>
 <td><p>Model profile download and decoding or local profile plotting</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>Run the setup cell once, then run any instrument cell or the complete demo.
+Set the archive mount in the setup cell or use
+<code class="docutils literal notranslate"><span class="pre">setenv</span> <span class="pre">GV_TOOLS_ARCHIVE_ROOT</span> <span class="pre">/path/to/distro</span></code> in tcsh before launching JupyterLab. The macOS default is
+<code class="docutils literal notranslate"><span class="pre">/Volumes/PRF_Data/distro</span></code>. Each cell sets its station, inclusive date bounds,
+and daily time window (start included, end excluded). Either date can be
+<code class="docutils literal notranslate"><span class="pre">None</span></code> for an open bound. Figures go to <code class="docutils literal notranslate"><span class="pre">Output/check_gv_tools/YYYY-MM-DD</span></code>
+in the workspace above the package.</p>
+<p>Edit each <code class="docutils literal notranslate"><span class="pre">day.plot(...)</span></code> call to customize the figure. All plots support
+a title, figure dimensions in inches and PNG resolution in dpi. The cells
+show the options for wind roses, weather traces, tip counters, disdrometer
+spectra, drop scatterplots, radar time–height panels and scanning-radar
+color scales. The demo uses December 7, 2026 where the station has coverage.
+The Met One and 2DVD cells use earlier archive dates. The scanning-radar cell
+uses a CF/Radial volume included with ARM Py-ART.
+The dedicated RM60 notebook writes to the workspace’s <code class="docutils literal notranslate"><span class="pre">Output/RM60/YYYY-MM-DD</span></code>.</p>
 <p>For instrument data, set the source and output options described in each
 notebook’s configuration cell before running it. The upper-air notebook
 requires a configured provider for the live download option. See

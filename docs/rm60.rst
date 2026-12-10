@@ -1,0 +1,63 @@
+Vaisala RM60
+============
+
+Use the CSV logger exports from one RM60 unit and one logger day. Pass a single
+interval file or a directory containing that day's CSVs. The reader sorts by
+logger timestamp, retains simultaneous reports in filename and row order, and
+adds the basename in ``source_file``. It preserves status, diagnostic fields,
+missing measurements and all reported diameter classes. Logger times are
+timezone-naive. The reader accepts logger files with an optional latitude and
+longitude line before the CSV column names.
+
+.. code-block:: python
+
+   from gv_tools import graph, io
+
+   reports = io.read_rm60("input/RM60-1/2026/12/07")
+   spectra = io.rm60_dsd_dataset(reports)
+   figure = graph.plot_rm60_quicklook(
+       spectra, "output/RM60-1.png", unit="RM60-1",
+       time_window=("04:00", "09:00"), sample_seconds=12,
+   )
+
+The reader validates CSV row widths, timestamps, consistent headers across
+intervals, and the date when supplied or encoded by the directory. To save a
+daily table, use ``reports.to_parquet("day.parquet", index=False)`` with a
+pandas Parquet engine installed. To select a smaller interval in memory, use
+``reports.set_index("time").loc[start:end]``.
+
+The xarray dataset exposes the lower and upper diameter edges, widths and
+centers in mm, and the original CSV column names. Concentration in each
+class is the logger's reported N(D) in m⁻³ mm⁻¹. Reflectivity (dBZ), intensity
+(mm/h), accumulated precipitation (mm) and SYNOP codes are included when present. Status remains available
+in the original table for user-selected filtering.
+
+Quicklook options
+-----------------
+
+Pass either the table or dataset. The figure shows the DSD and one panel for
+each reported reflectivity, intensity and SYNOP field. White DSD cells are observed zero, gray cells
+are missing or invalid, and gray time spans indicate gaps in coverage. The
+DSD panel averages valid coincident spectra per class. The other panels keep
+individual reports, including negative dBZ and unrecognized SYNOP codes.
+The default coverage per report is 12 seconds. Set ``sample_seconds`` to match
+the logger cadence and ``time_window`` to two logger clock times, with
+``"24:00"`` available as the end of day.
+
+Set ``show_accumulation=True`` to overlay the RM60's reported
+``precip_accum_mm`` on the intensity panel when both fields are present.
+The overlay follows the logger readings, including gaps and counter resets.
+
+Use ``colorbar_edges`` for fixed concentration bands across days, or use
+``colorbar_bins``, ``colorbar_bounds`` and ``log_scale`` for automatic banding.
+Each numeric panel accepts limits as (minimum, maximum) with an optional
+third value for the tick spacing. Use ``intensity_scale="log"`` for positive
+rates on a logarithmic axis. Figure size, title, line and marker styles can
+also be set. The function saves the figure to the specified path and returns
+it for further editing.
+
+The RM60 notebook selects one logger date and time period from the archive.
+Set ``INPUT_ROOT``, ``UNIT``, ``DATE``, ``START_TIME`` and ``END_TIME`` in its
+first code cell. The table and plot use the same interval, including the start
+and excluding the end. See :doc:`notebooks`. For a synthetic example with an
+intentional outage, see :doc:`examples`.

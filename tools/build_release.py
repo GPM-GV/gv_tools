@@ -24,7 +24,9 @@ VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["versi
 STEM = f"gv_tools-{VERSION}"
 WHEEL = f"{STEM}-py3-none-any.whl"
 SDIST = f"{STEM}.tar.gz"
+ZIP = f"{STEM}.zip"
 SUMS = "SHA256SUMS.txt"
+ARTIFACTS = (WHEEL, SDIST, ZIP)
 
 
 def release_inputs():
@@ -52,13 +54,13 @@ def release_inputs():
 def checksums(directory):
     return "".join(
         f"{hashlib.sha256((directory / name).read_bytes()).hexdigest()}  {name}\n"
-        for name in (WHEEL, SDIST)
+        for name in ARTIFACTS
     )
 
 
 def check(directory, inputs):
-    if {p.name for p in directory.iterdir()} != {WHEEL, SDIST, SUMS}:
-        raise ValueError(f"Expected just {WHEEL}, {SDIST} and {SUMS} in {directory}")
+    if {p.name for p in directory.iterdir()} != {*ARTIFACTS, SUMS}:
+        raise ValueError(f"Expected {ARTIFACTS} and {SUMS} in {directory}")
     if (directory / SUMS).read_text() != checksums(directory):
         raise ValueError("Release checksum mismatch")
     with zipfile.ZipFile(directory / WHEEL) as wheel:
@@ -86,6 +88,15 @@ def check(directory, inputs):
             if not member.isfile() or relative in content:
                 raise ValueError(f"Invalid archive member: {member.name}")
             content[relative] = member
+        with zipfile.ZipFile(directory / ZIP) as bundle:
+            if sorted(bundle.namelist()) != sorted(f"{STEM}/{p.as_posix()}" for p in content):
+                raise ValueError("ZIP file list differs from the source tarball")
+            for member in content.values():
+                info = bundle.getinfo(member.name)
+                if (info.external_attr >> 16) & 0o777 != member.mode & 0o777:
+                    raise ValueError(f"ZIP permissions differ for {member.name}")
+                if bundle.read(info) != archive.extractfile(member).read():
+                    raise ValueError(f"ZIP contents differ for {member.name}")
         sources = {p: ROOT / p for p in inputs}
         sources[Path("dist") / WHEEL] = directory / WHEEL
         for name, original in sources.items():
@@ -104,7 +115,7 @@ def build(directory, inputs):
     directory.mkdir(parents=True, exist_ok=True)
     previous = list(directory.iterdir())
     for path in previous:
-        if not path.is_file() or not (path.name == SUMS or path.match("gv_tools-*.whl") or path.match("gv_tools-*.tar.gz")):
+        if not path.is_file() or not (path.name == SUMS or path.match("gv_tools-*.whl") or path.match("gv_tools-*.tar.gz") or path.match("gv_tools-*.zip")):
             raise ValueError(f"Unexpected file in release output directory: {path}")
     with tempfile.TemporaryDirectory(dir=directory.parent) as scratch:
         project = Path(scratch) / "project"
@@ -120,12 +131,19 @@ def build(directory, inputs):
         shutil.copy2(output / WHEEL, project / "dist" / WHEEL)
         subprocess.run([*command, "--sdist"], cwd=project, env=env, check=True)
         normalize(output / SDIST)
+        with tarfile.open(output / SDIST, "r:gz") as source, zipfile.ZipFile(output / ZIP, "w") as bundle:
+            for member in source:
+                if member.isfile():
+                    info = zipfile.ZipInfo(member.name)
+                    info.create_system = 3
+                    info.external_attr = (0o100000 | (member.mode & 0o777)) << 16
+                    bundle.writestr(info, source.extractfile(member).read(), compress_type=zipfile.ZIP_DEFLATED)
         (output / SUMS).write_text(checksums(output))
         check(output, inputs)
-        for name in (WHEEL, SDIST, SUMS):
+        for name in (*ARTIFACTS, SUMS):
             (output / name).replace(directory / name)
         for path in previous:
-            if path.name not in (WHEEL, SDIST, SUMS):
+            if path.name not in (*ARTIFACTS, SUMS):
                 path.unlink()
 
 

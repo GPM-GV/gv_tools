@@ -1,3 +1,36 @@
+# GV Tools 0.74.0
+
+- Added Vaisala RM60 logger ingest, native diameter classes and an observed-data quicklook.
+- Added an archive demonstration with eleven independent instrument cells, per-instrument dates and times, and editable plot settings. Figures are saved in the workspace Output directory.
+- Updated the seven notebooks, tcsh installation directions, and offline HTML manual. Both source archives include the platform-independent wheel, examples and tests.
+- Set `GV_TOOLS_ARCHIVE_ROOT` to point the archive and RM60 notebooks at a local distro mount on macOS or Rocky Linux.
+
+# GV Tools 0.73.3
+
+The archive notebook has eleven independent instrument cells. Each cell reads
+the selected station and daily time window and displays a customizable
+quicklook. The figures are saved under the workspace Output directory.
+
+# GV Tools 0.73.2
+
+The check_gv_tools notebook selects a single instrument, unit, date and time
+period from the real archive. The instrument selector and the dedicated RM60
+notebook write figures under the workspace Output directory.
+
+# GV Tools 0.73.1
+
+The RM60 quicklook reads all plotted measurements from the supplied logger
+reports. For optional accumulated precipitation, pass `show_accumulation=True`
+to plot the instrument's `precip_accum_mm` field on the intensity panel.
+
+# GV Tools 0.73.0
+
+Adds daily Vaisala RM60 logger ingest, native-bin xarray conversion, and
+a precipitation quicklook adapted from `proc_rm60` 0.14.11. The example
+and notebook run from bundled synthetic data or a supplied logger directory.
+See the [RM60 guide](HTML/rm60.html) and
+[local release validation](RELEASE_VALIDATION_0.73.0.txt).
+
 # GV Tools 0.72.0
 
 The GitHub checkout and tagged source downloads include the universal wheel,

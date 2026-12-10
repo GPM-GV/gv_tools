@@ -15,6 +15,7 @@ from ..adapters import (
 from ..ingest_radar import RadarIngestRoute, ingest_radar, inspect_radar_file
 from ..mrr import read_mrr
 from ..registry import available_adapters, create_adapter, register_adapter
+from .rm60 import read_rm60, rm60_dsd_dataset
 from .gauge import read_gauge, read_tipping_bucket, tipping_bucket_rain
 from .readers import (
     discover_aio,
@@ -57,6 +58,8 @@ __all__ = [
     "read_metone",
     "read_metone_raw",
     "read_mrr",
+    "read_rm60",
+    "rm60_dsd_dataset",
     "read_parsivel",
     "read_parsivel_raw",
     "read_radar",

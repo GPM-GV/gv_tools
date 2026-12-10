@@ -46,3 +46,16 @@ the nearest grid point and supports ``--no-parcel`` or ``--no-hodograph``.
      --latitude 37.94 --longitude -75.47
 
 See :doc:`sounding` to obtain a profile through the configured provider.
+
+RM60 precipitation quicklook
+----------------------------
+
+Run the bundled synthetic rain event, or supply a logger day directory.
+
+.. code-block:: tcsh
+
+   set PYTHON = ~/anaconda3/bin/python
+   $PYTHON examples/plot_rm60_quicklook.py output/rm60_demo.png
+   $PYTHON examples/plot_rm60_quicklook.py output/rm60.png --input input/RM60-1/2026/12/07 --unit RM60-1
+
+See :doc:`rm60` for reporting intervals and plot options.

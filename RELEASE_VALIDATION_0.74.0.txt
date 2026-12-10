@@ -1,0 +1,26 @@
+GV Tools 0.74.0
+Release validation on December 10, 2026
+
+macOS and Rocky Linux
+The platform-independent wheel was installed from the release ZIP into a
+temporary Anaconda Python environment on each host. Both hosts imported
+version 0.74.0 and passed the dependency checks for NetCDF, plotting,
+radar, notebooks and model soundings.
+
+Each platform passed 280 tests and skipped two optional MRRPro
+reference-data tests. All four command-line plotting examples produced
+readable PNGs. Each platform executed all seven notebooks in Jupyter.
+
+The instrument demonstration produced eleven inline figures on each
+platform. Every embedded image matched the saved PNG. The macOS run
+used the local observational archive and the Py-ART scanning-radar volume.
+The Rocky Linux run used the packaged fixtures with matching station/date
+selections and the Py-ART volume.
+
+Documentation and distributions
+Sphinx rebuilt the complete HTML manual with warnings treated as errors.
+The release builder compared the wheel with the package source, checked
+the source tarball against release inputs, and verified every ZIP member
+against the tarball. Both source archives include the same wheel, seven
+clean notebooks, examples, tests, documentation sources and offline HTML.
+SHA256SUMS.txt covers the wheel, source tarball and release ZIP.

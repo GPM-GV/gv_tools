@@ -1,0 +1,23 @@
+GV Tools 0.73.0 local release validation
+December 10, 2026
+
+Scope
+The pure-Python distribution, notebook, and example target macOS and Rocky
+Linux. Validation was local on macOS. No native Rocky Linux run was requested.
+
+Source and scientific checks
+Anaconda Python: 275 tests passed, 2 optional MRRPro fixture tests skipped.
+Sphinx built the HTML manual with warnings treated as errors.
+The reader and xarray conversion matched proc_rm60 0.14.11 on RM60-1 logger
+data for 2026-12-07: 144 interval files, 7,153 records and 22 diameter bins.
+The full daily DataFrame (including statuses and source file) and xarray
+Dataset matched. The four-panel real-data PNG was generated and inspected.
+
+Portable package checks on macOS 26.7.3 arm64, Anaconda Python 3.13.9
+The wheel installed in an isolated target. All seven notebooks from the
+extracted source distribution executed against that installation using
+the Anaconda kernel. The RM60 example decoded 92 synthetic reports and
+wrote a PNG. The RM60 notebook displayed the table, dataset and PNG.
+The CLI dependency checks for plotting and notebooks passed.
+tools/build_release.py verified the source files, embedded wheel, HTML
+manual, notebooks, examples, data fixture and distribution checksums.

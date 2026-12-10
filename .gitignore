@@ -32,3 +32,5 @@ tmp/
 .env
 .env.*
 !.env.example
+
+!/dist/gv_tools-*.zip

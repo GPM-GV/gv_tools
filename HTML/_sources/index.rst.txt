@@ -22,6 +22,7 @@ radar plots, and operational model profiles and Skew-T plots.
    userguide
    supported-instruments
    parsivel
+   rm60
    mrr
    radar
    sounding

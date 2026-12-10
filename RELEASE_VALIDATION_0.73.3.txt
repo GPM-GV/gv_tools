@@ -1,0 +1,18 @@
+GV Tools 0.73.3
+Instrument demonstration notebook, December 10, 2026
+
+The macOS Anaconda Jupyter kernel executed all eleven instrument cells.
+Ten read observations from the local distro archive. The scanning-radar
+cell used the CF/Radial RHI sample supplied with ARM Py-ART. Each cell
+displayed a PNG identical to the file saved under the workspace Output
+directory. The presentation copy contains all eleven figures.
+
+Rocky Linux executed all eleven cells with the packaged fixture data and
+the Py-ART radar sample. A second run changed figure size, title, export
+resolution and instrument-specific settings. The gauge cell exercised its
+optional calibrated rain-rate panel. The RM60 cell exercised two open date
+bounds. All eleven saved PNGs matched their inline previews on each run.
+
+The macOS package suite passed 280 tests. Two optional tests require
+external MRRPro reference data and were skipped. The Sphinx HTML manual
+built successfully with warnings treated as errors.

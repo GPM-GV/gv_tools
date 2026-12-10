@@ -15,7 +15,7 @@ from importlib import import_module
 
 from .ingest_radar import ingest_radar
 
-__version__ = "0.72.0"
+__version__ = "0.74.0"
 
 __all__ = [
     "read_2dvd",
@@ -29,6 +29,7 @@ __all__ = [
     "create_adapter",
     "ingest_radar",
     "inspect_radar_file",
+    "read_rm60",
     "read_mrr",
     "read_gauge",
     "read_tipping_bucket",
@@ -36,6 +37,7 @@ __all__ = [
     "plot_aio_quicklook",
     "plot_aio_wind_rose",
     "plot_ws800_full_quicklook",
+    "plot_rm60_quicklook",
     "plot_parsivel_quicklook",
     "plot_radar_ppi_quicklook",
     "plot_radar_rhi_quicklook",
@@ -54,6 +56,7 @@ _PUBLIC_OBJECTS = {
     "available_adapters": (".registry", "available_adapters"),
     "create_adapter": (".registry", "create_adapter"),
     "inspect_radar_file": (".ingest_radar", "inspect_radar_file"),
+    "read_rm60": (".io", "read_rm60"),
     "read_mrr": (".mrr", "read_mrr"),
     "read_gauge": (".io", "read_gauge"),
     "read_tipping_bucket": (".io", "read_tipping_bucket"),
@@ -61,6 +64,7 @@ _PUBLIC_OBJECTS = {
     "plot_aio_quicklook": (".quicklooks", "plot_aio_quicklook"),
     "plot_aio_wind_rose": (".quicklooks", "plot_aio_wind_rose"),
     "plot_ws800_full_quicklook": (".quicklooks", "plot_ws800_full_quicklook"),
+    "plot_rm60_quicklook": (".graph", "plot_rm60_quicklook"),
     "plot_parsivel_quicklook": (".quicklooks", "plot_parsivel_quicklook"),
     "plot_radar_ppi_quicklook": (".quicklooks", "plot_radar_ppi_quicklook"),
     "plot_radar_rhi_quicklook": (".quicklooks", "plot_radar_rhi_quicklook"),

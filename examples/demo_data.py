@@ -74,6 +74,37 @@ def write_mrr(directory):
     return directory
 
 
+def write_mrr2(directory):
+    """Write a small synthetic processed MRR2 product on a fixed height grid."""
+    import numpy as np
+    import xarray as xr
+
+    dims = ("time", "MRR rangegate")
+    heights = np.arange(100, 1100, 100)
+    minutes = np.arange(12)
+    profile = np.exp(-((minutes[:, None] - 6) / 4) ** 2 - heights / 1800)
+    fields = {
+        "MRR_H": (dims, np.broadcast_to(heights, profile.shape), {"units": "m"}),
+        "MRR_Capital_Z": (dims, 12 + 20 * profile, {"units": "dBZ"}),
+        "MRR_Small_z": (dims, 12 + 18 * profile, {"units": "dBZ"}),
+        "MRR_RR": (dims, 8 * profile, {"units": "mm/h"}),
+        "MRR_W": (dims, 2 + 3 * profile, {"units": "m/s"}),
+        "MRR_LWC": (dims, 0.3 * profile, {"units": "g/m3"}),
+    }
+    for name in ("MRR_TF", "MRR_K", "MRR_PIA"):
+        fields[name] = (dims, np.ones_like(profile))
+    for name in ("MRR_F", "MRR_D", "MRR_N"):
+        fields[name] = ((*dims, "MRR spectralclass"), profile[:, :, None])
+    epoch = np.datetime64("2025-01-04", "s").astype(int)
+    ds = xr.Dataset(fields, coords={"time": ("time", (epoch + minutes * 60).astype("int32"),
+                                             {"units": "UNIX Time Stamp"})},
+                    attrs={"description": "Synthetic MRR2 processed data",
+                           "latitude": 36.0, "longitude": -80.0})
+    path = directory / "synthetic_mrr2.nc"
+    ds.to_netcdf(path, engine="scipy")
+    return path
+
+
 def radar_example():
     """Return ARM Py-ART's packaged NEXRAD Level-II example file."""
     from pyart.testing import NEXRAD_ARCHIVE_MSG31_FILE
@@ -83,6 +114,10 @@ def radar_example():
 
 def write_instruments(directory):
     """Create example files for the all-instrument notebook."""
+    from importlib.resources import files
+
+    from pyart.testing import CFRADIAL_RHI_FILE, NEXRAD_ARCHIVE_MSG1_FILE, SIGMET_RHI_FILE, UF_FILE
+
     rm_young = directory / "PIERS0042_WX_20250104_daily.csv"
     rm_young.write_text(
         "20250104060013 0 004.27 103.1 27.1 66.0 1013.7\n"
@@ -134,6 +169,12 @@ def write_instruments(directory):
         "gauge": gauge,
         "2dvd": dvd,
         "parsivel": write_parsivel(directory, station="PIERS0042")[0],
+        "apu_parsivel": write_parsivel(directory, station="APU07")[0],
+        "rm60": files("gv_tools").joinpath("data/rm60/demo.csv"),
+        "mrr2": write_mrr2(directory),
         "mrr": write_mrr(mrr),
-        "radar": radar_example(),
+        "radar": Path(NEXRAD_ARCHIVE_MSG1_FILE),
+        "sigmet": Path(SIGMET_RHI_FILE),
+        "uf": Path(UF_FILE),
+        "cfradial": Path(CFRADIAL_RHI_FILE),
     }

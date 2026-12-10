@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>gv_tools.io &#8212; GV Tools 0.72.0 documentation</title>
+    <title>gv_tools.io &#8212; GV Tools 0.74.0 documentation</title>
   
   
   
@@ -39,7 +39,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=cb8930eaaf36d9849b67" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=cb8930eaaf36d9849b67" />
 
-    <script src="../_static/documentation_options.js?v=4845d570"></script>
+    <script src="../_static/documentation_options.js?v=c99432a9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'api/io';</script>
@@ -118,7 +118,7 @@
   
   
   
-    <p class="title logo__title">GV Tools 0.72.0 documentation</p>
+    <p class="title logo__title">GV Tools 0.74.0 documentation</p>
   
 </a></div>
     
@@ -174,6 +174,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../rm60.html">
+    Vaisala RM60
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../mrr.html">
     MRR2 and MRRPro ingest
@@ -343,6 +350,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="../parsivel.html">
     Parsivel processing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../rm60.html">
+    Vaisala RM60
   </a>
 </li>
 
@@ -1140,6 +1154,41 @@ model is recorded in the dataset attribute <code class="docutils literal notrans
 <li><p><strong>file</strong> (<em>str</em><em> | </em><em>Path</em><em> | </em><em>Sequence</em><em>[</em><em>str</em><em> | </em><em>Path</em><em>]</em>)</p></li>
 <li><p><strong>open_dataset_options</strong> (<em>Any</em>)</p></li>
 </ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>Dataset</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gv_tools.io.read_rm60">
+<span class="sig-prename descclassname"><span class="pre">gv_tools.io.</span></span><span class="sig-name descname"><span class="pre">read_rm60</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">day</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gv_tools/io/rm60.html#read_rm60"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gv_tools.io.read_rm60" title="Link to this definition">#</a></dt>
+<dd><p>Read one logger CSV or the CSV files directly inside one unit’s day directory.</p>
+<p>Return all original columns, a timezone-naive logger time and the source
+basename. Retain duplicate reports and their stable file order. Supply an
+ISO date to validate the selected day. An archive directory ending in
+YYYY/MM/DD supplies this date automatically.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>source</strong> (<em>str</em><em> | </em><em>Path</em>)</p></li>
+<li><p><strong>day</strong> (<em>date</em><em> | </em><em>str</em><em> | </em><em>None</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>DataFrame</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="gv_tools.io.rm60_dsd_dataset">
+<span class="sig-prename descclassname"><span class="pre">gv_tools.io.</span></span><span class="sig-name descname"><span class="pre">rm60_dsd_dataset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">daily_df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/gv_tools/io/rm60.html#rm60_dsd_dataset"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gv_tools.io.rm60_dsd_dataset" title="Link to this definition">#</a></dt>
+<dd><p>Unpack logger bins using the time column or the frame’s DatetimeIndex.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>daily_df</strong> (<em>DataFrame</em>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><em>Dataset</em></p>
@@ -2018,6 +2067,8 @@ velocity; <code class="docutils literal notranslate"><span class="pre">max_diame
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_metone"><code class="docutils literal notranslate"><span class="pre">read_metone()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_metone_raw"><code class="docutils literal notranslate"><span class="pre">read_metone_raw()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_mrr"><code class="docutils literal notranslate"><span class="pre">read_mrr()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_rm60"><code class="docutils literal notranslate"><span class="pre">read_rm60()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.rm60_dsd_dataset"><code class="docutils literal notranslate"><span class="pre">rm60_dsd_dataset()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_parsivel"><code class="docutils literal notranslate"><span class="pre">read_parsivel()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_parsivel_raw"><code class="docutils literal notranslate"><span class="pre">read_parsivel_raw()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gv_tools.io.read_radar"><code class="docutils literal notranslate"><span class="pre">read_radar()</span></code></a></li>

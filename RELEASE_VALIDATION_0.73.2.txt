@@ -1,0 +1,16 @@
+GV Tools 0.73.2
+Real-data instrument quicklook notebook, December 10, 2026
+
+On macOS the notebook cells read real 2026-12-07 RM60, PIERS R.M. Young,
+WS800, gauge and Parsivel, APU Parsivel, MRR2 and MRRPro files from the
+mounted archive. Historical Met One and 2DVD files exercised their readers.
+The scanning-radar path was checked with a supplied CF/Radial RHI volume.
+Time bounds, saved PNGs, workspace output paths, a cross-hour MRRPro window,
+end-of-day Parsivel records, and missing-date diagnostics were checked.
+The macOS suite passed 277 tests with two optional MRRPro fixture skips.
+The Sphinx manual built with warnings treated as errors.
+Both packaged notebooks also executed using the wheel and Anaconda kernels
+on macOS with the mounted archive (1,500 default RM60 reports) and on Rocky
+Linux with a test archive containing the bundled 92-report RM60 fixture.
+On each host the displayed PNG matched the file under the workspace Output
+directory. Tools/build_release.py checked the source archive and embedded wheel.

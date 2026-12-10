@@ -1,10 +1,10 @@
 include INSTALL.tcsh
 include RELEASE_NOTES.md
-include RELEASE_VALIDATION_0.72.0.txt
+include RELEASE_VALIDATION_0.74.0.txt
 recursive-include tests *.py
 include tools/*.py
 prune dist
-include dist/gv_tools-0.72.0-py3-none-any.whl
+include dist/gv_tools-0.74.0-py3-none-any.whl
 recursive-include docs *.md *.rst *.py *.css Makefile
 recursive-include HTML *
 prune HTML/.doctrees

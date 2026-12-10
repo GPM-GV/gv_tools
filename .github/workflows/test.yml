@@ -1,5 +1,7 @@
 name: test
 on: [push, pull_request]
+env:
+  GV_TOOLS_ARCHIVE_ROOT: /tmp/gv-tools-ci-archive
 jobs:
   python:
     strategy:
@@ -23,6 +25,8 @@ jobs:
           python -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/gv-dist/*.whl
           python -m gv_tools.cli check --include radar --include notebook --include sounding
           python -m ipykernel install --sys-prefix --name gvtools-ci
+          mkdir -p "$GV_TOOLS_ARCHIVE_ROOT/RM60/RM60-1/2026/12/07"
+          cp src/gv_tools/data/rm60/demo.csv "$GV_TOOLS_ARCHIVE_ROOT/RM60/RM60-1/2026/12/07/"
           python -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=gvtools-ci --ExecutePreprocessor.timeout=180 --output-dir=executed-notebooks notebooks/*.ipynb
   rocky:
     runs-on: ubuntu-latest
@@ -41,4 +45,6 @@ jobs:
           python3.11 -m pip install --force-reinstall --no-deps "$RUNNER_TEMP"/gv-dist/*.whl
           python3.11 -m gv_tools.cli check --include radar --include notebook --include sounding
           python3.11 -m ipykernel install --sys-prefix --name gvtools-ci
+          mkdir -p "$GV_TOOLS_ARCHIVE_ROOT/RM60/RM60-1/2026/12/07"
+          cp src/gv_tools/data/rm60/demo.csv "$GV_TOOLS_ARCHIVE_ROOT/RM60/RM60-1/2026/12/07/"
           python3.11 -m nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=gvtools-ci --ExecutePreprocessor.timeout=180 --output-dir=executed-notebooks notebooks/*.ipynb

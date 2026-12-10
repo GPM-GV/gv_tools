@@ -15,19 +15,19 @@ bracketed extras quoted so ``tcsh`` passes them to pip literally.
 .. code-block:: tcsh
 
    set PYTHON = ~/anaconda3/bin/python
-   set WHEEL = ./dist/gv_tools-0.72.0-py3-none-any.whl
+   set WHEEL = ./dist/gv_tools-0.74.0-py3-none-any.whl
    $PYTHON -m pip install "${WHEEL}[all]"
    $PYTHON -m pip check
    $PYTHON -c 'import gv_tools; print(gv_tools.__version__)'
    $PYTHON -m gv_tools.cli check --include radar --include plot --include notebook --include sounding
 
-The import prints ``0.72.0``. For a standalone wheel download, set ``WHEEL`` to its
+The import prints ``0.74.0``. For a standalone wheel download, set ``WHEEL`` to its
 path. Use ``"$WHEEL"`` for the core package or append a subset such as ``[netcdf,plot]``. See :doc:`dependencies` for the extras.
 
 Install or build from source
 ----------------------------
 
-Extract the ``gv_tools-0.72.0.tar.gz`` source archive and change into its
+Extract ``gv_tools-0.74.0.zip`` or ``gv_tools-0.74.0.tar.gz`` and change into its
 project directory before running these commands.
 
 .. code-block:: tcsh
@@ -49,7 +49,7 @@ the build frontend and the project dependencies for the HTML manual.
    $PYTHON tools/build_release.py --check
 
 The release builder creates the wheel first, embeds it in the source
-distribution, removes archive owner information, and writes SHA-256 checksums.
+tarball and ZIP, removes archive owner information, and writes SHA-256 checksums for all three artifacts.
 The final command verifies the distribution files against the project tree.
 
 The source archive includes the release wheel in ``dist/``, the test suite,
